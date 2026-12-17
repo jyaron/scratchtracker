@@ -1,0 +1,35 @@
+{
+  "name": "scratchtracker",
+  "version": "0.18.2",
+  "description": "Label-free tracking of collective cell migration in scratch and wound-healing time-lapse movies, in the browser or from the command line",
+  "main": "cli.js",
+  "scripts": {
+    "test": "node --test tests/test.js",
+    "build": "node build.js",
+    "test:ui": "python3 tests/ui_test.py"
+  },
+  "keywords": [
+    "scratch assay",
+    "wound healing",
+    "cell migration",
+    "cell tracking",
+    "optical flow",
+    "time-lapse microscopy"
+  ],
+  "author": "Jordan Yaron (Arizona State University)",
+  "license": "GPL-3.0-or-later",
+  "bin": {
+    "scratchtracker": "cli.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "homepage": "https://scratchtracker.org",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jyaron/scratchtracker.git"
+  },
+  "bugs": {
+    "url": "https://github.com/jyaron/scratchtracker/issues"
+  }
+}

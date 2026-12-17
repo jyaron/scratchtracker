@@ -1,0 +1,13 @@
+Median track speed (pixels per frame) of the three example movies under each drift setting, ScratchTracker 0.12.0,
+command-line tool, default settings otherwise. Substrate points were available at every frame step of all three movies,
+so the fallback to whole-field correction did not apply.
+
+movie         substrate   none     whole field
+control_vid   2.37922     2.46759  2.36606
+b3a_vid       3.31327     3.50842  3.17220
+mEGF_vid      3.65063     3.81018  3.47599
+
+Relative to the substrate reference: none +3.7%, +5.9%, +4.4%; whole field -0.6%, -4.3%, -4.8%.
+The synthetic benchmark (benchmark/synthetic_validation_results.csv) was rerun with 0.12.0 and every value was unchanged.
+Tables of zone and motion agreement on the three reference movies (results_v0.6.0.txt) predate the drift fallback and
+the closure rule and have not been rerun.

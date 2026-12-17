@@ -1,0 +1,155 @@
+'use strict';
+const test = require('node:test'), assert = require('node:assert');
+const T = require('../tracker.js'), Stats = require('../stats.js'), Metrics = require('../metrics.js');
+const close = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, (msg || '') + ' expected ' + b + ' got ' + a);
+
+/* deterministic textured image, shifted by a known sub-pixel amount */
+function rng(seed) { let s = seed >>> 0; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+function texture(W, H, seed) { const r = rng(seed), blobs = []; for (let i = 0; i < 900; i++) blobs.push([r() * (W + 80) - 40, r() * (H + 80) - 40, 2 + r() * 3, 40 + r() * 120]); return blobs; }
+function render(blobs, W, H, dx, dy, gap, noiseSeed) { const f = new Float32Array(W * H).fill(30), r = rng(noiseSeed || 1);
+  for (const [bx, by, s, a] of blobs) { if (gap && bx > gap[0] && bx < gap[1]) continue; const cx = bx + dx, cy = by + dy, R = Math.ceil(3 * s);
+    for (let y = Math.max(0, Math.floor(cy - R)); y <= Math.min(H - 1, Math.ceil(cy + R)); y++) for (let x = Math.max(0, Math.floor(cx - R)); x <= Math.min(W - 1, Math.ceil(cx + R)); x++) f[y * W + x] += a * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * s * s)); }
+  const g = new Uint8Array(W * H); for (let i = 0; i < g.length; i++) g[i] = Math.max(0, Math.min(255, f[i] + (r() - 0.5) * 4)); return g; }
+
+test('Lucas-Kanade tracks recover a known uniform translation', () => {
+  const W = 320, H = 240, b = texture(W, H, 7), frames = []; for (let t = 0; t < 8; t++) frames.push(render(b, W, H, 1.7 * t, -0.6 * t, null, t + 1));
+  const R = T.runTracking(frames, W, H, { drift: 'none', findGap: false }), M = Metrics.compute(R, { W, H }, { minLen: 4 });
+  assert.ok(M.tracks.length > 50, 'enough tracks');
+  close(Metrics.med(M.tracks.map(t => t.nx / (t.n - 1))), 1.7, 0.05, 'x step'); close(Metrics.med(M.tracks.map(t => t.ny / (t.n - 1))), -0.6, 0.05, 'y step');
+  close(M.order, 1, 0.02, 'order parameter of uniform motion'); close(M.alpha, 2, 0.05, 'MSD exponent of straight-line motion');
+});
+
+test('whole-field drift mode removes a pure stage translation', () => {
+  const W = 320, H = 240, b = texture(W, H, 11), frames = [], d = [[0, 0], [2.2, -1.1], [1.4, 0.9], [3.9, 2.0], [3.1, 0.2], [5.0, -0.7]];
+  for (let t = 0; t < d.length; t++) frames.push(render(b, W, H, d[t][0], d[t][1], null, t + 5));
+  const R = T.runTracking(frames, W, H, { drift: 'global', findGap: false });
+  for (let t = 0; t < d.length; t++) { close(R.drift[2 * t], d[t][0], 0.08, 'drift x frame ' + t); close(R.drift[2 * t + 1], d[t][1], 0.08, 'drift y frame ' + t); }
+});
+
+test('nucleus detection finds isolated blobs at sub-pixel accuracy', () => {
+  const W = 200, H = 160, pts = [[40.3, 50.7], [120.5, 40.2], [90.1, 110.6], [160.8, 120.4]], g = new Uint8Array(W * H).fill(10);
+  for (const [cx, cy] of pts) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = 150 * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * 3.5 * 3.5)); if (v > 0.5) g[y * W + x] = Math.min(255, g[y * W + x] + v); }
+  const det = T.detectNuclei(g, W, H, 12, 4); assert.strictEqual(det.length, pts.length);
+  for (const [cx, cy] of pts) { const best = Math.min(...det.map(d => Math.hypot(d.x - cx, d.y - cy))); assert.ok(best < 0.5, 'nucleus within half a pixel, got ' + best); }
+});
+
+test('TIFF metadata: ImageJ and OME descriptions give pixel size, interval and channels', () => {
+  const ij = T.tiffMeta({ t270: ['ImageJ=1.53t\nimages=60\nchannels=2\nframes=30\nhyperstack=true\nunit=micron\nfinterval=600\n'], t282: [[1538462, 1000000]] });
+  assert.strictEqual(ij.nC, 2); close(ij.dtmin, 10, 1e-9); close(ij.umpx, 0.65, 1e-4);
+  const ome = T.tiffMeta({ t270: ['<?xml version="1.0"?><OME xmlns="x"><Image><Pixels SizeC="1" SizeT="20" PhysicalSizeX="0.325" PhysicalSizeXUnit="µm" TimeIncrement="2" TimeIncrementUnit="min"/></Image></OME>'] });
+  close(ome.umpx, 0.325, 1e-9); close(ome.dtmin, 2, 1e-9); assert.strictEqual(ome.nC, 1);
+  const none = T.tiffMeta({}); assert.strictEqual(none.umpx, null); assert.strictEqual(none.dtmin, null);
+});
+
+test('AVI parser reads an uncompressed bottom-up 8-bit frame', () => {
+  const W = 4, H = 2, u32 = v => [v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255], cc = s => [...s].map(c => c.charCodeAt(0));
+  const pal = []; for (let i = 0; i < 256; i++) pal.push(i, i, i, 0);
+  const strf = [...u32(40), ...u32(W), ...u32(H), 1, 0, 8, 0, ...u32(0), ...u32(W * H), ...u32(0), ...u32(0), ...u32(256), ...u32(0), ...pal];
+  const frame = [5, 6, 7, 8, 1, 2, 3, 4]; // bottom row first
+  const movi = [...cc('movi'), ...cc('00db'), ...u32(8), ...frame], hdrl = [...cc('hdrl'), ...cc('strf'), ...u32(strf.length), ...strf];
+  const body = [...cc('AVI '), ...cc('LIST'), ...u32(hdrl.length), ...hdrl, ...cc('LIST'), ...u32(movi.length), ...movi], buf = new Uint8Array([...cc('RIFF'), ...u32(body.length), ...body]);
+  const a = T.parseAVI(buf); assert.strictEqual(a.W, W); assert.strictEqual(a.H, H); assert.strictEqual(a.chunks.length, 1);
+  assert.deepStrictEqual(Array.from(T.aviRawFrame(buf, a, a.chunks[0][0])), [1, 2, 3, 4, 5, 6, 7, 8]);
+});
+
+/* reference values below were computed with SciPy 1.18 */
+const G = [{ name: 'a', values: [1, 2, 3.2, 2] }, { name: 'b', values: [2.5, 3.9, 4.1, 3.3] }, { name: 'c', values: [6, 5.2, 7.1, 3.9] }];
+test('studentized range distribution matches SciPy', () => {
+  for (const [q, k, df, sf] of [[3.5, 3, 6, 0.1054], [4.2, 4, 12, 0.049918], [2.0, 2, 4, 0.2302], [5.5, 6, 20, 0.01015], [3.0, 3, 2, 0.28835], [8, 5, 3, 0.042043], [3.3, 8, 60, 0.29327]]) close(1 - Stats.ptukey(q, k, df), sf, 2e-6, 'q=' + q);
+});
+test('one-way ANOVA with Tukey-Kramer matches SciPy', () => {
+  const r = Stats.oneWay([{ name: 'a', values: [1, 2, 3.2] }, { name: 'b', values: [2.5, 3.9, 4.1, 3.3] }, { name: 'c', values: [6, 5.2, 7.1] }]);
+  close(r.F, 15.3149, 1e-4); close(r.p, 2.7764e-3, 1e-7); close(r.pairs[0].p, 0.184769, 1e-5); close(r.pairs[1].p, 0.002434, 1e-5); close(r.pairs[2].p, 0.015906, 1e-5);
+});
+test('Kruskal-Wallis with Dunn-Holm matches SciPy', () => {
+  const r = Stats.kruskal(G); close(r.H, 8.43398, 1e-5); close(r.p, 0.014743, 1e-6); close(r.pairs[0].raw, 0.1272, 1e-5); close(r.pairs[1].raw, 0.0037, 1e-5); close(r.pairs[1].p, 0.01109, 1e-5); close(r.pairs[0].p, 0.2544, 1e-4);
+});
+test('exact permutation test matches SciPy', () => {
+  const r = Stats.permutation(G); assert.strictEqual(r.exact, true); assert.strictEqual(r.n, 34650); close(r.p, 0.001385, 1e-6);
+  close(r.pairs[0].raw, 0.05714, 1e-5); close(r.pairs[1].raw, 0.02857, 1e-5); close(r.pairs[2].raw, 0.08571, 1e-5);
+  close(Stats.permutation([{ name: 'a', values: [1, 2, 3] }, { name: 'b', values: [4, 5, 6.5] }]).p, 0.1, 1e-12);
+});
+test('unit conversion', () => { const U = Metrics.units(0.65, 20, 2); close(U.LF, 1.3, 1e-12); close(U.TF, 3, 1e-12); assert.strictEqual(U.spdU, 'µm/h'); assert.strictEqual(Metrics.units(0, 0, 1).spdU, 'px/frame'); });
+
+test('closure models: parameters are recovered and the generating model is chosen', () => {
+  const tv = Array.from({ length: 16 }, (_, i) => i * 2);
+  const e = Metrics.fitClosure(tv, tv.map(t => Math.exp(-0.07 * t))); assert.strictEqual(e.best.name, 'exponential'); close(e.best.k, 0.07, 1e-4); close(e.best.t50, Math.LN2 / 0.07, 0.02);
+  const l = Metrics.fitClosure(tv, tv.map(t => t <= 6 ? 1 : 1 - 0.04 * (t - 6))); assert.strictEqual(l.best.name, 'lag then constant rate'); close(l.best.k, 0.04, 2e-3); close(l.best.lag, 6, 0.4);
+  const c = Metrics.fitClosure(tv, tv.map(t => 1 - 0.02 * t)); assert.strictEqual(c.best.name, 'constant rate'); close(c.best.k, 0.02, 1e-9);
+  assert.strictEqual(Metrics.fitClosure([0, 1], [1, 0.9]), null);
+});
+
+test('static series: each photo is outlined on its own and width follows the true gap', () => {
+  const W = 480, H = 320, b = texture(W, H, 21), r = rng(77); for (let i = 0; i < 2600; i++) b.push([r() * W, r() * H, 2 + (i % 3), 60 + (i % 50)]); // dense, cell-like texture
+  const gaps = [[120, 360], [150, 330], [180, 300]], frames = gaps.map((g, i) => render(b, W, H, 0, 0, g, 40 + i));
+  const R = T.runStatic(frames, W, H, {}), M = Metrics.compute(R, { W, H }, { times: [0, 12, 24] });
+  assert.ok(M.isStatic && M.tracks.length === 0); assert.deepStrictEqual(Array.from(R.hasGap), [1, 1, 1]);
+  // the outline sits a fixed margin inside the texture edge, so changes in width are tested, not absolute width
+  close(R.width[0] - R.width[1], 60, 15, 'width change, photos 1 to 2'); close(R.width[1] - R.width[2], 60, 15, 'width change, photos 2 to 3');
+  assert.ok(M.closed > 35 && M.closed < 70, 'closed ' + M.closed); close(-(R.width[2] - R.width[0]) / 24 / 2, M.front, 0.5, 'front speed per hour');
+});
+
+test('signal and motion: a known lead of the signal over speed is recovered', () => {
+  const N = 60, n = 40, T2 = n, np = N * n, X = new Float32Array(np), Y = new Float32Array(np), SIG = new Float32Array(np), FL = new Uint8Array(np), r = rng(5);
+  for (let i = 0; i < N; i++) { const s = new Float64Array(n); for (let p = 0; p < 3; p++) { const c = 4 + Math.floor(r() * (n - 12)); for (let k = c; k < Math.min(n, c + 4); k++) s[k] += 1 + r(); }
+    let x = 50 + 3 * i; for (let k = 0; k < n; k++) { X[i * n + k] = x; Y[i * n + k] = 20 + 5 * i; SIG[i * n + k] = 100 * (1 + s[k]) + r(); x += 1 + 2 * (k >= 3 ? s[k - 3] : 0) + 0.05 * r(); } } // speed follows signal 3 frames later
+  const R = { X, Y, FL, SIG, hasSig: true, sigType: 'intensity', sigSd: new Float32Array(T2).fill(1), t0: new Int32Array(N), len: new Int32Array(N).fill(n), kind: new Uint8Array(N), drift: new Float32Array(2 * T2), driftSrc: new Uint8Array(T2), masks: new Uint8Array(4 * T2), mw: 2, mh: 2, mq: 4, T: T2, hasGap: new Uint8Array(T2), gapFrac: new Float32Array(T2), params: { drift: 'none' } };
+  const M = Metrics.compute(R, { W: 400, H: 400 }, { minLen: 6 });
+  assert.strictEqual(M.signal.lag, 3); assert.ok(M.signal.corr > 0.6, 'correlation ' + M.signal.corr); assert.ok(M.signal.responders > 90);
+});
+
+test('signal-only: a wave leaving a wound is timed on motionless cells', () => {
+  const T = require('../tracker.js'), Mx = require('../metrics.js'), M = Mx.Metrics || Mx;
+  const W = 480, H = 240, N = 110, v = 4, frames = []; let s = 7; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const cells = []; for (let y = 8; y < H - 6; y += 10) for (let x = 60; x < W - 6; x += 10) cells.push([x + rnd() * 3, y + rnd() * 3]); // wound occupies x < 50
+  for (let t = 0; t < N; t++) { const f = new Uint8Array(W * H).fill(8); for (let i = 0; i < f.length; i++) f[i] += rnd() * 3;
+    for (const [cx, cy] of cells) { const on = t >= (cx - 50) / v + 5, a = on ? 60 + 150 * Math.exp(-(t - ((cx - 50) / v + 5)) / 40) : 60; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const d = i * i + j * j; if (d <= 9) { const p = (Math.round(cy) + j) * W + Math.round(cx) + i; f[p] = Math.min(255, f[p] + a * Math.exp(-d / 6)); } } }
+    frames.push(f); }
+  const R = T.runSignal(frames, W, H, { nucDiam: 7, nucSens: 2 }, null, null), m = M.compute(R, { W, H, scale: 1 }, { minLen: 6, source: 'nuc' });
+  assert.ok(R.signalOnly && R.len.length > 0.8 * cells.length && R.len.length < 1.2 * cells.length, 'cells found: ' + R.len.length + ' of ' + cells.length);
+  assert.ok(m.signal && Math.abs(m.signal.wave - v) / v < 0.25, 'wave speed ' + (m.signal && m.signal.wave) + ' against ' + v);
+  assert.ok(m.signal.responders > 80, 'responders ' + m.signal.responders);
+});
+
+test('closure: a residue that stops shrinking, and a zone that disappears, both count as closed', () => {
+  const W = 160, H = 120, b = texture(W, H, 11), frames = []; for (let t = 0; t < 30; t++) frames.push(render(b, W, H, 0.3 * t, 0, null, t + 1));
+  const R = T.runTracking(frames, W, H, { drift: 'none', findGap: false }), n = R.T, set = (f, has) => { R.gapFrac = Float32Array.from(f); R.hasGap = Uint8Array.from(has); };
+  // falls from 30% of the field to a flat residue of 6% of the start at frame 20
+  set(Array.from({ length: n }, (_, t) => (t < 20 ? 0.3 * (1 - 0.047 * t) : 0.3 * 0.06)), new Array(n).fill(1));
+  let M = Metrics.compute(R, { W, H }, { minLen: 4 }); assert.ok(M.tClose >= 19 && M.tClose <= 21, 'plateau closure frame ' + M.tClose); assert.strictEqual(M.closeWhy, 'plateau'); close(M.closed, 100, 1e-9); assert.strictEqual(M.area[n - 1], 0); assert.ok(M.areaMeasured[n - 1] > 0);
+  M = Metrics.compute(R, { W, H }, { minLen: 4, closeFrac: 0 }); assert.strictEqual(M.tClose, -1); close(M.closed, 94, 0.5);
+  // still shrinking at the end: not closed, even below the threshold
+  set(Array.from({ length: n }, (_, t) => 0.3 * (1 - t / (n + 1))), new Array(n).fill(1)); M = Metrics.compute(R, { W, H }, { minLen: 4 }); assert.strictEqual(M.tClose, -1);
+  // the zone is lost after frame 17 and never returns
+  set(Array.from({ length: n }, (_, t) => (t <= 17 ? 0.3 * (1 - 0.05 * t) : 0)), Array.from({ length: n }, (_, t) => (t <= 17 ? 1 : 0))); R.gapEnd = 'closed';
+  M = Metrics.compute(R, { W, H }, { minLen: 4, closeFrac: 0 }); assert.strictEqual(M.tClose, 18); assert.strictEqual(M.closeWhy, 'limit'); close(M.closed, 100, 1e-9); assert.ok(M.slope < 0);
+});
+
+test('response depth: where a distance profile falls to half its edge value', () => {
+  let r = Metrics.halfDepth([4, 4, 3, 1, 0.5, 0.2], 40); close(r.depth, 120, 1e-9); close(r.edge, 4, 1e-12);   // crosses 2 halfway between the centers of band 2 (100) and band 3 (140)
+  r = Metrics.halfDepth([4, 3.9, 3.8, 3.7], 40); assert.ok(isNaN(r.depth)); close(r.reach, 160, 1e-9);        // never falls: depth undefined, reach given
+  r = Metrics.halfDepth([2, 4, 1.5, NaN, 0.1], 40); close(r.depth, 60 + (4 - 2) / (4 - 1.5) * 40, 1e-9);      // edge value is the larger of the first two bands; stops at missing data
+  r = Metrics.halfDepth([-1, -0.5, 0.2], 40); assert.ok(isNaN(r.depth) && isNaN(r.reach));                    // no motion toward the wound at the edge
+});
+
+test('healing phases: first contact, closure and band averages within each phase', () => {
+  const W = 160, H = 120, b = texture(W, H, 21), frames = []; for (let t = 0; t < 30; t++) frames.push(render(b, W, H, 0.4 * t, 0, null, t + 1));
+  const R = T.runTracking(frames, W, H, { drift: 'none', findGap: false }), n = R.T, mq = R.mq || 4, mw = R.mw || Math.ceil(W / mq), mh = R.mh || Math.ceil(H / mq);
+  R.mq = mq; R.mw = mw; R.mh = mh; R.masks = new Uint8Array(n * mw * mh); R.gapFrac = new Float32Array(n); R.hasGap = new Uint8Array(n); R.gapEnd = 'closed';
+  // a horizontal strip that narrows; from frame 10 the edges touch over the middle fifth of its length; from frame 20 no zone is left
+  for (let t = 0; t < 20; t++) { const half = Math.max(1, Math.round((mh / 4) * (1 - t / 22))); let c = 0;
+    for (let y = Math.floor(mh / 2) - half; y < Math.floor(mh / 2) + half; y++) for (let x = 0; x < mw; x++) { if (t >= 10 && x >= 0.4 * mw && x < 0.6 * mw) continue; R.masks[t * mw * mh + y * mw + x] = 1; c++; }
+    R.gapFrac[t] = c / (mw * mh); R.hasGap[t] = 1; }
+  const M = Metrics.compute(R, { W, H }, { minLen: 4, closeFrac: 0 });
+  assert.strictEqual(M.stripAxis, 'x'); assert.strictEqual(M.tContact, 10); assert.strictEqual(M.tClose, 20); assert.deepStrictEqual(M.phase.bounds, [M.base, 10, 20, n - 1]); assert.strictEqual(M.kymo.seamFrom, 20);
+  // the texture moves at 0.4 px per frame everywhere, so every phase reads that speed in the band at the edge, including phase 3, where distance refers to the last zone
+  for (let p = 0; p < 3; p++) close(M.phase.speed[p][0], 0.4, 0.06);
+  // a zone that does not span the field has no first contact
+  R.masks.fill(0); for (let t = 0; t < 20; t++) { let c = 0; for (let y = 10; y < 18; y++) for (let x = 10; x < 20; x++) { R.masks[t * mw * mh + y * mw + x] = 1; c++; } R.gapFrac[t] = c / (mw * mh) * (1 - t / 25); }
+  const M2 = Metrics.compute(R, { W, H }, { minLen: 4, closeFrac: 0 }); assert.strictEqual(M2.stripAxis, ''); assert.strictEqual(M2.tContact, -1); assert.strictEqual(M2.tClose, 20);
+});
+
+test('the page script compiles', () => {
+  const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8'), blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+  assert.ok(blocks.length >= 1); for (const b of blocks) new (require('vm').Script)(b, { filename: 'index.html inline script' });
+});

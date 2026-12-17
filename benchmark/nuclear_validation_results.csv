@@ -1,0 +1,9 @@
+speed_px_per_frame,movie,guided,true_nuclei,recall_pct,identity_switch_pct,complete_tracks_pct,nuclear_tracks
+2,n02,True,953,100.38,0.0,100.0,976
+2,n02,False,953,100.38,0.0,100.0,976
+5,n05,True,949,100.3,0.0,100.0,977
+5,n05,False,949,100.3,0.011,100.0,977
+8,n08,True,935,100.17,0.006,99.9,981
+8,n08,False,935,100.2,4.443,90.5,1056
+12,n12,True,928,99.56,0.067,99.0,974
+12,n12,False,928,99.92,33.843,44.3,1335

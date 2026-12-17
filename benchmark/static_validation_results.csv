@@ -1,0 +1,5 @@
+base_frame,photos,time_points,area_error_pct_points_mean,area_error_pct_points_max,width_error_pct_mean,true_closed_pct,measured_closed_pct,true_front_speed_px_per_h,measured_front_speed_px_per_h,best_model
+0,same field and exposure,6,2.09,2.43,4.33,17.5,17.6,1.738,1.88223,exponential
+0,"re-positioned field, varied exposure and focus",6,1.84,2.31,3.69,16.2,17.1,1.652,1.95415,exponential
+30,same field and exposure,6,2.13,2.38,6.26,16.3,17.0,1.136,1.2899,exponential
+30,"re-positioned field, varied exposure and focus",6,2.16,2.42,6.34,16.3,16.7,1.13,1.24228,constant rate

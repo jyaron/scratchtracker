@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Interface test for ScratchTracker. Drives the single-file build in a real browser.
+
+Needs: pip install playwright pillow numpy, and a browser (Chrome by default, or
+`python3 -m playwright install firefox webkit`).  Run from the repository root:
+
+    node build.js && python3 tests/ui_test.py            # Chrome or Chromium
+    BROWSER=firefox python3 tests/ui_test.py
+    BROWSER=webkit  python3 tests/ui_test.py
+
+Set PAGE_URL to test a served copy, for example PAGE_URL=http://localhost:8000/index.html after
+`python3 -m http.server` in the repository root.
+
+It writes two small synthetic movies of a closing wound, then checks loading, a Track press made
+while the movies are still being read, conditions, calibration in seconds, the summary, the
+comparison plot, chart style, exports, and saving and reopening a session.
+"""
+import asyncio, os, sys, tempfile, zipfile, gzip, json, pathlib
+import numpy as np
+from PIL import Image
+from playwright.async_api import async_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+PAGE = ROOT / 'scratchtracker.html'
+
+def make_movie(folder, name, speed, seed, n=24, W=480, H=360, wave=0):
+    """Two textured sheets that advance into a flat gap and meet; a few fixed specks lie in the gap."""
+    rng = np.random.default_rng(seed); yy, xx = np.mgrid[0:H, 0:W]
+    def sheet(shift):
+        img = np.zeros((H + 200, W), np.float32)
+        for _ in range(1500):
+            cx, cy, s, a = rng.uniform(0, W), rng.uniform(0, H + 200), rng.uniform(2, 4), rng.uniform(40, 140)
+            x0, x1, y0, y1 = int(max(0, cx - 12)), int(min(W, cx + 12)), int(max(0, cy - 12)), int(min(H + 200, cy + 12))
+            if x1 > x0 and y1 > y0:
+                gy, gx = np.mgrid[y0:y1, x0:x1]; img[y0:y1, x0:x1] += a * np.exp(-((gx - cx) ** 2 + (gy - cy) ** 2) / (2 * s * s))
+        return img
+    top, bot = sheet(0), sheet(1); specks = [(rng.uniform(20, W - 20), rng.uniform(H / 2 - 50, H / 2 + 50)) for _ in range(40)]
+    files = []
+    for t in range(n):
+        d = speed * t; wv = wave * np.cos(2 * np.pi * xx / W); edge_top, edge_bot = H / 2 - 70 + d + wv, H / 2 + 70 - d - wv; open_ = float((edge_bot - edge_top).max())
+        f = np.full((H, W), 28, np.float32)
+        ti = np.clip(np.round(yy - d + 100).astype(int), 0, H + 199); bi = np.clip(np.round(yy + d + 100).astype(int), 0, H + 199)
+        f += np.where(yy < edge_top, top[ti, xx], 0) + np.where(yy > edge_bot, bot[bi, xx], 0)
+        if open_ > 6:
+            for sx, sy in specks:
+                k = int(sx); 
+                if edge_top[0, k] + 4 < sy < edge_bot[0, k] - 4: f += 90 * np.exp(-((xx - sx) ** 2 + (yy - sy) ** 2) / 5.0)
+        f += rng.normal(0, 2, f.shape); p = os.path.join(folder, f'{name}_{t + 1:02d}.png'); Image.fromarray(np.clip(f, 0, 255).astype(np.uint8)).save(p); files.append(p)
+    return files
+
+async def main():
+    kind = os.environ.get('BROWSER', 'chromium'); tmp = os.environ.get("ST_UI_TMP") or tempfile.mkdtemp(prefix="st_ui_"); checks = []
+    def ok(cond, what):
+        checks.append((bool(cond), what)); print(('ok   ' if cond else 'FAIL ') + what)
+    a, b = make_movie(tmp, 'ctrl', 3.4, 1), make_movie(tmp, 'egf', 4.2, 2, wave=16)
+    async with async_playwright() as p:
+        if kind == 'chromium':
+            exe = os.environ.get('CHROME') or next((c for c in ('/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser') if os.path.exists(c)), None)
+            br = await p.chromium.launch(executable_path=exe, args=['--no-sandbox']) if exe else await p.chromium.launch()
+        else: br = await getattr(p, kind).launch()
+        ctx = await br.new_context(accept_downloads=True, viewport={'width': 1440, 'height': 900}); pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        async def save(sel):
+            async with pg.expect_download(timeout=180000) as d: await pg.click(sel)
+            dl = await d.value; path = os.path.join(tmp, dl.suggested_filename); await dl.save_as(path); return path
+        await pg.goto(os.environ.get('PAGE_URL') or PAGE.as_uri()); ok(await pg.title() == 'ScratchTracker', 'page opens')
+        fonts = await pg.evaluate("[...new Set([...document.querySelectorAll('body *')].map(e=>getComputedStyle(e).fontFamily))].join('|')"); ok(fonts == 'Arial, sans-serif', 'every element is set in Arial')
+        # load two image sequences and press Track before they have finished loading
+        await pg.set_input_files('#file', a + b); await pg.click('#run')
+        await pg.wait_for_function("!busy && S.movies.length===2 && S.movies.every(m=>m.status==='done')", timeout=300000)
+        ok(True, 'a Track press during loading is queued and both movies are tracked')
+        info = await pg.evaluate("S.movies.map(m=>({name:m.name,group:m.group,tracks:m.M.tracks.length,closed:m.M.closed,tClose:m.M.tClose,why:m.M.closeWhy,src:Array.from(m.res.driftSrc)}))")
+        ok(all(m['tracks'] > 50 for m in info), 'tracks found: ' + ', '.join(str(m['tracks']) for m in info))
+        ok(all(m['tClose'] >= 0 and abs(m['closed'] - 100) < 1e-6 for m in info), 'both wounds are counted as closed at 100%: frames ' + ', '.join(str(m['tClose']) for m in info))
+        ok(all(2 not in m['src'] for m in info) and any(0 in m['src'][1:] for m in info) and 'too few substrate points' in (await pg.inner_text('#tiles')).lower(), 'steps without substrate points are left uncorrected by default and the summary flags it')
+        ok('Time to closure' in await pg.inner_text('#tiles'), 'summary reports time to closure')
+        # conditions
+        await pg.fill('#condNew', 'control'); await pg.click('#condAdd'); await pg.fill('#condNew', 'EGF'); await pg.press('#condNew', 'Enter')
+        await pg.select_option('#grp0', 'control'); await pg.check('#mlist li:nth-child(2) .mhead input'); await pg.select_option('#bulkSel', 'EGF')
+        ok(await pg.evaluate("S.movies.map(m=>m.group).join()") == 'control,EGF', 'conditions assigned by menu and by checked selection')
+        async def to_top(g):
+            while (await pg.evaluate("groupOrder()[0]")) != g: await pg.click("#condList button[aria-label='Move up: %s']" % g)
+        await to_top('EGF'); o1 = await pg.evaluate("groupOrder().filter(g=>S.movies.some(m=>m.group===g)).join()"); c1 = await pg.evaluate("groupColor('EGF')")
+        await to_top('control'); o2 = await pg.evaluate("groupOrder().filter(g=>S.movies.some(m=>m.group===g)).join()")
+        ok(o1 == 'EGF,control' and c1 == 'var(--g1)' and o2 == 'control,EGF', 'the arrows reorder the conditions and colors follow the order')
+        # calibration in seconds
+        await pg.select_option('#dtUnit', 's'); await pg.fill('#dtmin', '30'); await pg.dispatch_event('#dtmin', 'change'); await pg.fill('#umpx', '1.3'); await pg.dispatch_event('#umpx', 'change')
+        ok(abs(await pg.evaluate("units(S.movies[0]).dt") - 0.5) < 1e-9, 'a 30 s interval is held as 0.5 min')
+        # comparison, band and chart style
+        await pg.click('#tab-compare'); await pg.select_option('#cmpCurves', 'sd'); await pg.uncheck('#pane-compare [data-style=grid]'); await pg.check('#pane-compare [data-style=axis]')
+        svg = open(await save("#cmpCharts .chart:has(h3:text-is('Wound closure')) .cx button[data-k=SVG]")).read()
+        ok('class="grid"' not in svg and 'class="axis"' in svg and 'font-family="Arial"' in svg, 'exported figure follows the chart style and uses Arial')
+        heads = await pg.locator('#cmpCharts .chead h3').all_inner_texts(); titles = await pg.locator('#cmpCharts .chart h3').all_inner_texts()
+        ok(any('distance' in h for h in heads) and 'Wound-directed velocity by distance' in titles and any(t.startswith('Single tracks') for t in titles) and sum(t.startswith('Track headings') for t in titles) == 3 and sum(t.startswith('Wound-directed velocity, ') for t in titles) == 3, 'comparison shows single tracks, distance profiles, and headings per condition and overlaid')
+        ok(sum(t.startswith('Wound-directed velocity: ') for t in titles) == 2 and sum(t.startswith('Speed: ') for t in titles) == 2 and sum(t.startswith('Velocity field: ') for t in titles) == 2 and 'Mean squared displacement' in titles and 'Order parameter over time' in titles, 'comparison carries maps by distance and time, velocity fields and motion statistics per condition')
+        ok(await pg.locator("#cmpCharts .chart:has(h3:text-matches('^Single tracks')) svg path[fill-opacity='0.16']").count() >= 2, 'single-track plot draws a violin per movie')
+        ok(await pg.locator('#cmpNav button').count() >= 5, 'comparison view has a jump list of its groups')
+        ph = await pg.evaluate("S.movies.map(m=>({c:m.M.tContact,z:m.M.tClose,ax:m.M.stripAxis,p:!!m.M.phase,s3:m.M.phase?m.M.phase.speed[2].filter(isFinite).length:0}))")
+        ok(ph[1]['ax'] == 'x' and 0 < ph[1]['c'] < ph[1]['z'] and 0 <= ph[0]['z'] - ph[0]['c'] <= 3 and ph[1]['z'] - ph[1]['c'] >= 4 and all(p['p'] and p['s3'] > 0 for p in ph), 'first contact comes before closure where the edges meet unevenly (frames %d and %d) and within three frames of it where they meet along their whole length; phase 3 has band averages' % (ph[1]['c'], ph[1]['z']))
+        heads = await pg.locator('#cmpCharts .chead h3').all_inner_texts(); nl = await pg.locator("#cmpCharts .chart:has(h3:text-is('Wound closure')) svg line.phase").count()
+        await pg.uncheck('#pane-compare [data-style=phases]'); heads2 = await pg.locator('#cmpCharts .chead h3').all_inner_texts(); nl2 = await pg.locator('#cmpCharts svg line.phase').count()
+        ok('By healing phase' in heads and nl >= 2 and 'By healing phase' not in heads2 and nl2 == 0, 'the healing phases switch adds and removes the markers and the by-phase charts')
+        await pg.check('#pane-compare [data-style=phases]')
+        vb0 = await pg.locator("#cmpCharts .chart:has(h3:text-is('Wound closure')) svg").get_attribute('viewBox')
+        await pg.select_option('#pane-compare [data-style=shape]', 'square'); await pg.fill('#pane-compare [data-style=font]', '15'); await pg.dispatch_event('#pane-compare [data-style=font]', 'change'); await pg.uncheck('#pane-compare [data-style=title]')
+        vb1 = await pg.locator("#cmpCharts .chart:has(h3:text-is('Wound closure')) svg").get_attribute('viewBox'); w1, h1 = [float(v) for v in vb1.split()[2:]]
+        svg2 = open(await save("#cmpCharts .chart:has(h3:text-is('Wound closure')) .cx button[data-k=SVG]")).read()
+        fs = await pg.evaluate("getComputedStyle(document.querySelector('#cmpCharts .chart svg text')).fontSize")
+        ok(vb0 != vb1 and h1 > 0.85 * w1 and 'font-size="15"' in svg2 and 'font-weight="700"' not in svg2 and fs == '15px', 'text size, square shape and the title switch reach the charts and the exported figure (' + vb1 + ')')
+        await pg.select_option('#pane-compare [data-style=shape]', 'wide'); await pg.fill('#pane-compare [data-style=font]', '11.5'); await pg.dispatch_event('#pane-compare [data-style=font]', 'change'); await pg.check('#pane-compare [data-style=title]')
+        await pg.click('#tab-movie'); ok(await pg.locator("#charts .chart:has(h3:text-is('Mean velocity field')) svg path").count() > 20 and 'Response depth' in await pg.inner_text('#tiles'), 'movie view shows the velocity field and response depth')
+        mean = await pg.evaluate("condCurves([{group:'control',c:{x:[0,1,2,3],y:[1,1,1,1]}},{group:'control',c:{x:[0,1],y:[3,3]}},{group:'control',c:{x:[0,1],y:[5,5]}}], m=>m.c, 'sd', []).series[0].y.map(v=>isFinite(v)?v:null)")
+        ok(mean == [3, 3, None, None], 'a condition mean is drawn only where more than half of its movies have a value')
+        plan = await pg.evaluate("(()=>{const r=[0,1],p=panelPlan(r);return {last:p.idx.map(x=>x[x.length-1]),close:r.map(i=>S.movies[i].M.tClose),T:r.map(i=>S.movies[i].res.T)}})()")
+        ok(max(plan['last']) <= max(plan['close']) < min(plan['T']) - 1, f"panel columns stop when the last wound closes (frame {max(plan['close'])} of {min(plan['T'])})")
+        rb = await pg.evaluate("(()=>{const g=S.movies[1].group;S.movies[1].group='control';const n=repBasis('control').name;S.movies[1].group=g;return n})()"); ok(rb == 'time to half closure', 'with every wound closed, the representative movie is chosen on ' + rb)
+        # exports
+        await pg.click('#tab-export')
+        z = zipfile.ZipFile(await save('[data-exp=prism]')); names = z.namelist(); ok(z.testzip() is None and any('by_distance' in n for n in names) and any(n.startswith('prism_tracks_') for n in names) and any('heading' in n for n in names) and 'healing_phase_times.csv' in names and any(n.startswith('prism_xy_phase3_') for n in names), f'Prism ZIP holds distance profiles, headings, single-track and healing-phase tables ({len(names)} files)')
+        meth = open(await save('[data-exp=methods]'), encoding='utf-8').read(); ok('ScratchTracker version' in meth and 'Sources of the methods used' in meth and 'counted as closed' in meth, 'methods paragraph names the tool, the closure rule and its sources')
+        gif = await save('[data-exp=gif]'); im = Image.open(gif); ok(im.n_frames == 24, 'GIF has all 24 frames')
+        mov = await save('[data-exp=webm]'); ok(os.path.getsize(mov) > 20000, 'overlay movie saved as ' + os.path.splitext(mov)[1])
+        await pg.check('#pTracks'); png = await save('[data-exp=panelC]'); ok(Image.open(png).size[0] > 1000, 'condition-by-time panel figure saved')
+        # session: save, reload the page, reopen, compare, then join the images again
+        before = await pg.evaluate("S.movies.map(m=>[m.name,m.group,m.M.tracks.length,+m.M.closed.toFixed(6),+Metrics.med(m.M.tracks.map(t=>t.speed)).toFixed(6)])")
+        ses = await save('[data-exp=session]'); raw = open(ses, 'rb').read(); doc = json.loads(gzip.decompress(raw) if raw[:2] == b'\x1f\x8b' else raw); ok(doc['format'] == 'scratchtracker-session' and len(doc['movies']) == 2, f'session file written ({len(raw) // 1024} kB)')
+        await pg.reload(); await pg.set_input_files('#sesFile', ses); await pg.wait_for_function("!busy && S.movies.length===2 && S.movies.every(m=>m.M)", timeout=120000)
+        after = await pg.evaluate("S.movies.map(m=>[m.name,m.group,m.M.tracks.length,+m.M.closed.toFixed(6),+Metrics.med(m.M.tracks.map(t=>t.speed)).toFixed(6)])")
+        ok(before == after and await pg.evaluate("$('dtUnit').value+$('dtmin').value+$('cmpCurves').value") == 's30sd', 'reopened session restores movies, conditions, measures and settings')
+        ok(await pg.evaluate("S.movies.every(m=>m.noImages)") and await pg.locator('#charts .chart').count() > 3, 'restored movies show their charts without images')
+        await pg.set_input_files('#file', a + b); await pg.wait_for_function("!busy && S.movies.every(m=>!m.noImages) && S.frames.length>0", timeout=120000)
+        ok(await pg.evaluate("S.movies.length===2 && S.movies.every(m=>m.status==='done')"), 'original images join the saved results by name')
+        # rotation
+        await pg.click('#mlist li:nth-child(1) .mname'); await pg.wait_for_function("!busy && S.cur===0 && S.n>0"); await pg.evaluate("document.querySelectorAll('#mlist details').forEach(d=>d.open=true)")
+        await pg.select_option('#rot0', '90'); await pg.wait_for_function("!busy && S.n>0 && S.W===360", timeout=60000); ok(await pg.evaluate("S.W+'x'+S.H") == '360x480', 'a quarter turn swaps the frame size')
+        ok(not errs, 'no page errors' + (': ' + '; '.join(errs[:3]) if errs else '')); await br.close()
+    bad = [w for c, w in checks if not c]; print(f'\n{len(checks) - len(bad)} of {len(checks)} checks passed in {kind}'); sys.exit(1 if bad else 0)
+
+asyncio.run(main())

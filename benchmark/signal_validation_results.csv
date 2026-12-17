@@ -1,0 +1,6 @@
+reporter,true_wave_px_per_frame,measured_wave_px_per_frame,wave_fit_r2,true_responders_pct,measured_responders_pct,true_peak,measured_median_peak,cells
+calcium,6,5.553,0.999,59.6,58.27,dF/F0 up to 2.0,1.7246,877
+calcium,12,12.293,0.995,98.8,98.4,dF/F0 up to 2.0,1.8322,877
+calcium,20,20.061,0.999,98.8,98.4,dF/F0 up to 2.0,1.8238,877
+calcium,12,12.116,0.975,51.1,49.83,dF/F0 up to 2.0,0.0735,877
+ratio,12,12.051,0.995,98.8,97.72,N/C rises about 4.5-fold,3.2702,964

@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "A manuscript describing ScratchTracker is in preparation, and a preprint will be posted before submission. Until then, please cite the software using the metadata below."
+type: software
+title: "ScratchTracker: label-free tracking of collective cell migration in scratch and wound-healing assays"
+abstract: "ScratchTracker tracks collective cell migration in scratch and wound-healing time-lapse movies without labels or cell segmentation. It runs in the web browser on the local computer, or from the command line, and reports wound closure, track-level motion, motion by distance from the wound edge, and replicate-level comparisons across conditions."
+authors:
+  - family-names: Yaron
+    given-names: Jordan
+    affiliation: "Arizona State University"
+    orcid: "https://orcid.org/0000-0002-4133-474X"
+version: "0.18.2"
+date-released: "2026-12-16"
+license: GPL-3.0-or-later
+url: "https://scratchtracker.org"
+repository-code: "https://github.com/jyaron/scratchtracker"
+keywords:
+  - scratch assay
+  - wound healing
+  - collective cell migration
+  - cell tracking
+  - optical flow
+  - time-lapse microscopy

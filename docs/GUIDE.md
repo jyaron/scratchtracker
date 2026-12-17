@@ -1,0 +1,167 @@
+# User guide
+
+This guide follows one analysis from loading movies to exporting figures. The definitions of the measures and the
+rules behind them are in [METHODS.md](METHODS.md).
+
+## 1. Open the tool
+
+- **Online:** open [scratchtracker.org](https://scratchtracker.org).
+- **Offline:** download `scratchtracker.html` and double-click it.
+
+Both run entirely in the browser. Movies are not uploaded. A current version of Chrome or Edge is recommended;
+Firefox and Safari work with the limits listed under [Troubleshooting](#10-troubleshooting).
+
+The bar at the top has four views: **Movie**, **Comparison**, **Export** and **About and references**. The panel
+on the left holds the movies, the conditions, the calibration and the analysis settings.
+
+## 2. Load movies
+
+Drop files on the Movies panel, or click it to choose files.
+
+| Input | How it loads |
+|---|---|
+| TIFF stack, GIF, AVI | One file is one movie. |
+| MOV, MP4, M4V, WebM | One file is one movie, decoded by the browser. Use a TIFF stack when one exists. |
+| Numbered images (`well1_000.tif`, `well1_001.tif`, ...) | Images that share a name stem form one movie. |
+| A folder of image sequences | Drop the folder, or use **Add a folder of image sequences**. Each folder of numbered images becomes one movie, named after its folder. |
+| Photos named with a time (`well3_24h.jpg`) | A static series: outlined photo by photo, with no tracking. |
+
+A folder with a generic name such as `images` or `frames` takes the name of the folder above it, so
+`SN29_L8/images/000.tif` loads as "SN29_L8". Loading whole folders is the most reliable way to keep track of which
+movie is which. Loose images chosen without their folder load as "sequence", because the browser does not reveal
+their path.
+
+An image that cannot be read is skipped, and the movie row shows the number of frames that loaded.
+
+## 3. Set the calibration
+
+Under **Calibration**, enter the pixel size (µm per pixel) and the interval between frames (minutes or seconds).
+These are defaults for every movie. A movie can carry its own values, read from ImageJ or OME-TIFF metadata or
+typed in its row under **Calibration, rotation and analysis mode**.
+
+Without calibration, lengths are reported in pixels and times in frames. Movies with different pixel sizes or
+frame intervals should not be compared without calibration.
+
+## 4. Define conditions
+
+Conditions are a named list above the movies.
+
+1. Type a name under **Conditions** and press **Add**.
+2. Assign movies in any of three ways: choose the condition in a movie's Condition menu; check several movies and
+   pick a condition for all of them; or drag movies onto a condition.
+3. Put the conditions in the order you want. Use the arrows on each row or drag its handle. This order is used in
+   every chart, table, figure panel and Prism file, and the first condition takes the first color.
+
+Renaming a condition renames it for every movie in it. New movies start in a condition guessed from the file name.
+
+If the wounds do not all run the same way, rotate movies by 90, 180 or 270 degrees in their options so that
+overlays, figure panels and heading plots agree.
+
+## 5. Track
+
+Press **Track all movies**. Tracking runs in the background and the status line reports progress. The defaults under
+**Analysis settings** suit most phase-contrast movies; **More settings** holds the patch spacing, match window,
+maximum displacement, closure threshold and related values. Change a setting and track again to apply it.
+
+## 6. The Movie view
+
+Select a movie in the list to see it.
+
+- **Overlay.** The image with tracks, colored by heading by default, and the outline of the cell-free zone. Play the
+  movie or drag the slider.
+- **Summary.** Three headline figures (wound closed, median speed, directionality) and a table of the other
+  measures. Hover over a measure for its definition.
+- **Quality control.** Frames that need a look: brightness changes, a lost wound outline, frame steps without a
+  drift reference, heavy bridging of lost positions. Review these before reporting results.
+- **Charts.** Cell-free area over time, sheet motion over time, profiles by distance from the wound edge, the mean
+  velocity field, track headings, maps by distance and time, and the closure curve with its fitted shape.
+
+## 7. The Comparison view
+
+The Comparison view appears when at least two tracked movies exist.
+
+1. Choose the **Measure** (median speed, directionality, velocity toward the wound, response depth, closure rate,
+   front speed, time to half closure, and others).
+2. Choose the **Replicate unit**: each movie, or each experiment as the mean of its movies. Tracks within a movie
+   are never used as replicates.
+3. Choose the **Test**: one-way ANOVA with Tukey-Kramer, Kruskal-Wallis with Dunn (Holm), or a permutation test.
+4. Choose how curves are drawn: each movie, or the condition mean with a band of 1 SD or 1 SEM.
+
+A jump list at the top names the groups of charts:
+
+- **Selected measure:** one value per replicate with the test, and for track-level measures every track with a
+  violin per movie.
+- **Over time:** wound closure, speed, wound-directed velocity and order parameter.
+- **By distance from the wound edge:** profiles of wound-directed velocity, speed and directionality.
+- **By distance and time:** one map per condition on a shared color scale, and wound-directed velocity in near,
+  middle and far ranges with the conditions overlaid.
+- **By healing phase:** profiles within phase 1 (until first contact), phase 2 (first contact to closure) and
+  phase 3 (after closure).
+- **On the field:** the mean velocity field of a representative movie per condition.
+- **Direction of travel:** heading distributions, overlaid and per condition.
+- **Motion statistics:** mean squared displacement and velocity correlation.
+
+Below the charts are the test result with pairwise comparisons and a table of every movie.
+
+## 8. Chart style
+
+The **Chart style** strip above the charts applies to the page and to every exported figure:
+
+| Control | Effect |
+|---|---|
+| Gridlines | Shows or hides gridlines. |
+| Axis lines and ticks | Adds axis lines with tick marks. |
+| Text | Text size, 8 to 20. Margins grow with it. |
+| Shape | Wide, square or narrow panels. |
+| Lines | Line weight. |
+| Title in exported figures | With the title off, a panel that shows one condition, range or phase still carries a short label. |
+| Legend in exported figures | Turn off for panels that will share one legend. |
+| Healing phases | Markers for first contact and closure, and the by-phase charts and tables. |
+
+All figures use Arial. Exported figures have a white background and dark text whatever the theme of the page.
+
+## 9. Export
+
+Every chart has **PNG**, **SVG** and **CSV** buttons in its corner: PNG for slides, SVG for editing in Illustrator
+or Inkscape, and CSV for the plotted numbers.
+
+The **Export** view lists every other file with its format and a Save button:
+
+- **Tables for GraphPad Prism:** a ZIP with one table per measure (one column per condition) and time courses,
+  distance profiles, heading shares, healing-phase tables and single-track columns (one column per movie).
+- **Comparison table, all tracks, analysis record:** the per-movie values, every track coordinate, and a JSON
+  record of every setting.
+- **Methods paragraph:** text written from the settings used, with the sources of the methods. Check each
+  statement before it goes into a manuscript.
+- **All figures:** every chart as one ZIP.
+- **Overlay movie:** MP4 at Standard or High quality, or GIF for slide software, with an optional time stamp and
+  scale bar.
+- **Figure panels:** the wound at evenly spaced times as a row of stills, for one movie or with one row per
+  condition from a representative movie. Options: outline, tracks, percent closed, scale bar. The menu names the
+  basis on which the representative movie was chosen; state it in the figure legend.
+- **Session file:** results, conditions, calibration and settings in one file, without the images.
+  **Open a saved session** restores it. Adding the original movies afterward rejoins them by name.
+
+## 10. Special cases
+
+- **Nuclear channel.** In a two-channel TIFF, set the nuclear channel in the movie's options. Nuclei are tracked
+  with guidance from the texture motion, and agreement between the two is reported.
+- **Reporter channel.** Set a signal channel to read an intensity reporter (ΔF/F0) or a translocation reporter
+  (nuclear-to-cytoplasmic ratio) along every track.
+- **Signal only.** For a reporter movie in which the cells do not move, such as a calcium wave after wounding, set
+  the movie's analysis to "signal only, cells stay put".
+- **Static photo series.** A few photos per well, named with their time, are outlined one by one. Width-based
+  measures stay valid when the field of view moves between photos.
+
+## 11. Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| "No movie found in those files" | A movie is a GIF, a TIFF stack, an AVI, a video file, or at least two numbered images. Vendor formats must be exported to TIFF. |
+| A dropped folder is not read | Use **Add a folder of image sequences**. |
+| Movies all load as "sequence" | Load the folders instead of the loose images, so that each movie takes its folder's name. |
+| The outline of the cell-free zone is wrong | Adjust the Zone threshold under More settings, track again, and check the outline in the overlay. |
+| The summary says drift correction was not applied on some steps | Too few fixed points were visible in the cell-free zone. Those steps keep any stage drift that occurred. |
+| Conditions appear in the wrong order | Reorder the Conditions list. |
+| Results differ between two runs | Check that the condition of every movie, the calibration, and the Measure, Replicate unit and Test menus match. |
+| Safari does not read loose image files from the offline file | Use scratchtracker.org, or load a TIFF stack. |

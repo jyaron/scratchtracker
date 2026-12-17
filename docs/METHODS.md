@@ -1,0 +1,154 @@
+# Methods
+
+This document states how ScratchTracker computes each result and which rules it applies. The tool also writes a
+methods paragraph from the settings of each analysis (Export view), and the About and references view lists the
+published source behind each step.
+
+## Tracking
+
+Cell motion is followed without segmenting cells. Features are placed on a grid of strong image corners
+(Shi and Tomasi 1994) and followed from frame to frame by pyramidal Lucas-Kanade optical flow (Lucas and Kanade
+1981; Bouguet 2001). Each step is checked by tracking forward and then backward; a point that does not return to
+its start within a tolerance is dropped (Kalal et al. 2010). A position lost for a few frames can be carried
+along the median motion of its neighbors; such bridged positions are flagged in the coordinate export and
+excluded from the per-frame speed.
+
+Each track follows a patch of cell texture about one match window wide. In a confluent, unlabeled sheet this
+follows the cell under the point, but tracks are motion tracers and not a cell count.
+
+When a nuclear channel is set, nuclei are detected and linked frame to frame. Each nucleus is first moved by the
+local texture motion and then matched to the nearest detection.
+
+## Cell-free zone and closure
+
+The cell-free zone is found in every frame from local image texture, with a threshold chosen by Otsu's method
+(Otsu 1979) on the logarithm of the texture measure. Wound closure is the reduction of the zone's area relative
+to the first in-focus frame.
+
+A wound is counted as closed, with an area of zero, in two cases:
+
+1. no cell-free zone is found in any later frame; or
+2. the remaining area stays below a threshold share of its starting value (10% by default; 0 turns the rule off)
+   and changes by less than 2% of the starting value from then on.
+
+A wound that is still shrinking at the end of the movie is never counted as closed. The measured area is kept
+in the analysis record alongside the area after this rule.
+
+**Closure rate** is the Theil-Sen slope (Sen 1968) of area against time up to closure, as a percentage of the
+initial area per hour. **Front speed per edge** is the rate of area loss divided by twice the wound length, and is
+meant for strip wounds with two advancing edges. **Closure curve shape** is the best of three descriptions of area against time (a constant rate, a
+constant rate after a lag, and an exponential), chosen by the corrected Akaike information criterion (Hurvich
+and Tsai 1989). **Time to half closure** is read from the data, or from the fitted curve when the movie ends
+first.
+
+## Stage drift
+
+Drift is estimated at each frame step from debris fixed to the substrate inside the cell-free zone, as the
+median displacement of at least 15 such points, and removed from every track. This reference does not absorb the
+motion of the cell sheet, as registration of the whole image does (Milde et al. 2012).
+
+A frame step with fewer than 15 reference points is left uncorrected and flagged in the summary, the
+quality-control panel, the per-frame table and the methods paragraph. Correcting such steps with the median
+motion of the whole field is available as an option. It is off by default because, on a closing wound, the two
+sheets move toward each other and the whole-field median is not the stage motion.
+
+## Track-level measures
+
+| Measure | Definition |
+|---|---|
+| Speed | Path length divided by duration, per track; the movie value is the median over tracks. |
+| Directionality | Net displacement divided by path length; 1 is a straight path. |
+| Velocity toward the wound | The component of velocity directed at the nearest cell-free area; negative means retreat. |
+| Heading | The direction of the net displacement, in image orientation. |
+| MSD exponent | The slope of mean squared displacement against lag on logarithmic axes; 1 is a random walk and 2 is straight-line motion. |
+
+Tracks shorter than a set number of frames (6 by default) are excluded.
+
+## Collective measures
+
+- **Order parameter:** the length of the mean unit heading vector in each frame, from 0 (random headings) to 1
+  (all aligned) (Vicsek et al. 1995). The movie value is the median over frames.
+- **Velocity correlation length:** the separation at which the correlation of velocity fluctuations between pairs
+  of tracks falls to 1/e (Petitjean et al. 2010).
+- **Mean velocity field:** velocity averaged over the movie on a grid.
+
+## Distance from the wound edge
+
+Motion is averaged in bands at fixed distances behind the wound edge (12 bands of 40 analyzed pixels).
+
+- **Profiles by distance:** wound-directed velocity, speed and directionality in each band, averaged over the
+  frames in which the wound is open. The profile can be limited to the first hours of each movie.
+- **Response depth:** the distance at which wound-directed velocity falls to half its value at the edge. It is
+  undefined when the velocity has not fallen that far within the bands.
+- **Maps by distance and time:** the band averages in each frame, in the manner of the velocity magnitude maps of
+  Zaritsky et al. (2012). After the last frame with a cell-free zone, distance is measured from where that zone
+  was.
+
+## Healing phases
+
+Following Zaritsky et al. (2012), healing is divided into phase 1, from the first in-focus frame to first
+contact between the opposing wound edges; phase 2, from first contact to closure; and phase 3, after closure.
+
+**First contact** is the first frame, confirmed by the next frame with a zone, in which the cell-free zone is
+interrupted over at least 3% of its long axis. It is defined only when the first zone spans the field as a
+strip. A zone that thins evenly along its whole length fragments shortly before it disappears, so first contact
+then falls within a few frames of closure.
+
+Speed and wound-directed velocity are averaged within each phase in each distance band, with every step weighted
+equally and at least 30 steps per band.
+
+For the 11 DA3 movies of Zaritsky et al. (2012), the first-contact frame found by the tool lies 0 to 6 frames
+before the value annotated by the authors (`benchmark/real_data/da3_trace_per_movie.csv`).
+
+## Reporter signals
+
+A signal channel is read along every track in the cell's own moving frame: ΔF/F0 for intensity reporters, or a
+nuclear-to-cytoplasmic ratio for translocation reporters. The tool reports the peak response, the share of
+responding cells, the signal by distance from the wound edge and time, the speed of a wave leaving the edge, and
+the lead or lag between each cell's signal and its speed.
+
+## Statistics
+
+Each replicate unit contributes one value: a movie, or an experiment as the mean of its movies. Tracks within a
+movie are never treated as replicates; single-track plots show the distributions with the replicate values on
+top (Lord et al. 2020).
+
+- One-way ANOVA with Tukey-Kramer pairwise comparisons (Kramer 1956).
+- Kruskal-Wallis (Kruskal and Wallis 1952) with Dunn's pairwise comparisons (Dunn 1964), Holm adjusted
+  (Holm 1979).
+- A permutation test, exact where the number of arrangements allows.
+
+## Rules for comparison figures
+
+- A condition mean over time or distance is drawn only where more than half of the condition's movies have a
+  value, and a curve is never extended beyond its own data.
+- Maps of the same measure share one color scale across conditions, and profiles of the same measure share one
+  vertical axis.
+- Figure-panel columns span from the start until the last of the shown wounds closes.
+- The default representative movie of a condition is the one nearest the condition's median on the first of
+  these that differs among its movies: final closure, time to half closure, time to closure, closure rate.
+
+## Validation
+
+`benchmark/` builds synthetic scratch-assay movies with exact ground truth from a real frame and scores the
+tracker, the drift correction, the nuclear linking, the signal readout and the static mode. Its README states the
+limits of that benchmark. `benchmark/real_data/` holds results on public movies.
+
+## References
+
+- Bouguet JY. Pyramidal implementation of the Lucas Kanade feature tracker: description of the algorithm. Intel Corporation, Microprocessor Research Labs; 2001.
+- Dunn OJ. Multiple comparisons using rank sums. Technometrics. 1964;6(3):241-252. doi:10.1080/00401706.1964.10490181
+- Holm S. A simple sequentially rejective multiple test procedure. Scand J Stat. 1979;6(2):65-70.
+- Hurvich CM, Tsai CL. Regression and time series model selection in small samples. Biometrika. 1989;76(2):297-307. doi:10.1093/biomet/76.2.297
+- Kalal Z, Mikolajczyk K, Matas J. Forward-backward error: automatic detection of tracking failures. 20th International Conference on Pattern Recognition. 2010:2756-2759. doi:10.1109/ICPR.2010.675
+- Kramer CY. Extension of multiple range tests to group means with unequal numbers of replications. Biometrics. 1956;12(3):307. doi:10.2307/3001469
+- Kruskal WH, Wallis WA. Use of ranks in one-criterion variance analysis. J Am Stat Assoc. 1952;47(260):583-621. doi:10.1080/01621459.1952.10483441
+- Lord SJ, Velle KB, Mullins RD, Fritz-Laylin LK. SuperPlots: communicating reproducibility and variability in cell biology. J Cell Biol. 2020;219(6):e202001064. doi:10.1083/jcb.202001064
+- Lucas BD, Kanade T. An iterative image registration technique with an application to stereo vision. Proceedings of the 7th International Joint Conference on Artificial Intelligence. 1981:674-679.
+- Milde F, Franco D, Ferrari A, Kurtcuoglu V, Poulikakos D, Koumoutsakos P. Cell Image Velocimetry (CIV): boosting the automated quantification of cell migration in wound healing assays. Integr Biol. 2012;4(11):1437-1447. doi:10.1039/c2ib20113e
+- Otsu N. A threshold selection method from gray-level histograms. IEEE Trans Syst Man Cybern. 1979;9(1):62-66. doi:10.1109/TSMC.1979.4310076
+- Petitjean L, Reffay M, Grasland-Mongrain E, Poujade M, Ladoux B, Buguin A, Silberzan P. Velocity fields in a collectively migrating epithelium. Biophys J. 2010;98(9):1790-1800. doi:10.1016/j.bpj.2010.01.030
+- Sen PK. Estimates of the regression coefficient based on Kendall’s tau. J Am Stat Assoc. 1968;63(324):1379-1389. doi:10.1080/01621459.1968.10480934
+- Shi J, Tomasi C. Good features to track. Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition. 1994:593-600. doi:10.1109/CVPR.1994.323794
+- Vicsek T, Czirók A, Ben-Jacob E, Cohen I, Shochet O. Novel type of phase transition in a system of self-driven particles. Phys Rev Lett. 1995;75(6):1226-1229. doi:10.1103/PhysRevLett.75.1226
+- Zaritsky A, Natan S, Ben-Jacob E, Tsarfaty I. Emergence of HGF/SF-induced coordinated cellular motility. PLoS ONE. 2012;7(9):e44671. doi:10.1371/journal.pone.0044671
