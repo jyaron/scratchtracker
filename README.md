@@ -61,7 +61,7 @@ that runs from disk.
 | [Changelog](CHANGELOG.md) | Changes by version |
 | [Roadmap](ROADMAP.md) | Features under consideration |
 | [Benchmark](benchmark/README.md) | Synthetic movies with exact ground truth and the scripts that score the tool |
-| `wiki/` | Source pages of the GitHub wiki |
+| `wiki/` | Source pages of the GitHub wiki, copied to the wiki by the workflow in `.github/workflows/wiki.yml` |
 
 ## Tests
 
