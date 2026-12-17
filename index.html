@@ -181,10 +181,11 @@ body[data-shape="tall"] .chart svg:not(.fixed),body[data-shape="tall"] .chart ca
 .figex{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);padding:1px 0 2px}.figex label{display:inline-flex;align-items:center;gap:5px}.figex select{font:inherit;font-size:12px;padding:1px 4px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink)}
 .figrow .grip{cursor:grab;color:var(--muted);font-size:12px;letter-spacing:-2px;user-select:none}.figrow label{display:flex;gap:6px;align-items:flex-start;min-width:0;white-space:normal;line-height:1.3}.figrow input{flex:none;margin-top:2px}
 .figrow button.ord{all:unset;cursor:pointer;font-size:13px;padding:0 4px;border-radius:3px;color:var(--muted)}.figrow button.ord:hover:not(:disabled){color:var(--accent)}.figrow button.ord:disabled{opacity:.3;cursor:default}.figrow button.ord:focus-visible{outline:2px solid var(--accent)}
+.figsize{display:flex;gap:8px;align-items:center}.figsize label{flex:1;justify-content:flex-start!important}.figsize input{width:74px}.figsize select{padding:4px 6px;border:1px solid var(--line);border-radius:5px;background:var(--panel)}
 .figopt{display:flex;flex-direction:column;gap:8px;margin:4px 0 8px;font-size:13px}.figopt label{display:flex;align-items:center;justify-content:space-between;gap:10px}.figopt select,.figopt input[type=number]{padding:4px 6px;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--ink);font:inherit;width:140px}.figshape span{font-size:11.5px;color:var(--muted)}.figshape input{flex:1;min-width:60px}
 .figact{display:flex;gap:8px;align-items:center;margin-top:10px}
 .figprev{position:relative;background:#fff;border:1px solid var(--line);border-radius:4px;overflow:hidden}.figprev:empty{display:none}.fighit{position:absolute;cursor:grab;border:2px solid transparent;border-radius:4px}.fighit:hover{border-color:rgba(140,29,64,.35)}.fighit.over{border-color:var(--accent);background:rgba(140,29,64,.06)}
-#figMsg{margin-bottom:8px}
+#figMsg{margin-bottom:8px}#figMsg.warn{color:#a4480a}
 .asm{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;color:var(--muted)}.asm span{margin-right:2px}.asm button{font:inherit;font-size:11px;font-weight:700;padding:2px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--muted);cursor:pointer}.asm button:hover{color:var(--accent);border-color:var(--accent)}.asm button:focus-visible{outline:2px solid var(--accent)}
 .chead{grid-column:1/-1;margin-top:8px;padding-top:12px;border-top:1px solid var(--line)}.chead:first-child{margin-top:0;padding-top:0;border-top:0}
 .chead h3{font-size:15px;font-weight:700}.chead p{margin:2px 0 0;font-size:12.5px;color:var(--muted);max-width:100ch}
@@ -488,7 +489,11 @@ tr:last-child td{border-bottom:0}
       <div id="figList" class="figlist"></div>
       <div class="figopt">
         <label>Panel labels <select id="figLabel"><option value="A">A, B, C</option><option value="a">a, b, c</option><option value="A.">A., B., C.</option><option value="a.">a., b., c.</option><option value="(A)">(A), (B), (C)</option><option value="(a)">(a), (b), (c)</option><option value="a)">a), b), c)</option><option value="none">none</option></select></label>
-        <label>Text size <input type="number" id="figFont" min="6" max="24" step="0.5" title="Leave empty to use the text size of the chart style"></label>
+        <label>Text size <input type="number" id="figFont" min="6" max="36" step="0.5" title="Leave empty to use the text size of the chart style"></label>
+        <label>Size <select id="figPreset" title="Automatic follows the layout. A column or page size sets a common printed width, which can then be edited; a custom size takes any width and height."></select></label>
+        <div class="figsize" id="figSizeRow" hidden><label>Width <input type="number" id="figW" min="0" step="any"></label><label>Height <input type="number" id="figH" min="0" step="any" placeholder="auto" title="Leave empty to let the height follow the layout"></label><select id="figUnit" aria-label="Unit of the figure size"><option value="in">in</option><option value="mm">mm</option><option value="px">px</option></select></div>
+        <label id="figArRow" hidden>Aspect ratio <select id="figAr"><option value="free">from width and height</option><option value="1:1">1 : 1</option><option value="4:3">4 : 3</option><option value="3:2">3 : 2</option><option value="16:9">16 : 9</option><option value="2:1">2 : 1</option><option value="3:4">3 : 4</option><option value="2:3">2 : 3</option></select></label>
+        <label id="figDpiRow" hidden>PNG resolution <select id="figDpi"><option value="150">150 dpi</option><option value="300" selected>300 dpi</option><option value="600">600 dpi</option></select></label>
         <label class="figshape">Shape <span>tall</span><input type="range" id="figShape" min="0.6" max="3" step="0.1" value="1.5" aria-label="Figure shape, from tall to wide"><span>wide</span></label>
       </div>
       <p class="hint">Line weight, gridlines, axis lines, panel shape and healing-phase markers follow the chart style in the Comparison view. The stills follow the figure-panel options in the Export view.</p>
@@ -1175,7 +1180,7 @@ function csvAllTracks() {
   for (const m of doneMovies()) { const lines = Metrics.csvSummary(m.M, cmpUnits(m)).trimEnd().split('\n'); if (!out) out = 'movie,condition,experiment,' + lines[0] + '\n'; const pre = q(m.name) + ',' + q(m.group) + ',' + q(m.exp || '') + ','; for (let i = 1; i < lines.length; i++) out += pre + lines[i] + '\n'; }
   return out;
 }
-const TOOL_VERSION = '0.26.0';
+const TOOL_VERSION = '0.27.1';
 function analysisRecord() {
   return JSON.stringify({ tool: 'scratchtracker', version: TOOL_VERSION, created: new Date().toISOString(), min_track_frames: +$('minLen').value | 0,
     movies: doneMovies().map(m => { const U = units(m), vals = {}; for (const k of Object.keys(CMP)) { const v = Metrics.movieValue(m.M, k, U); vals[k] = { value: isFinite(v) ? +v.toPrecision(6) : null, unit: CMP[k].unit(U) }; }
@@ -1518,7 +1523,7 @@ const unb64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i
 const pack = v => (ArrayBuffer.isView(v) ? { __ta: v.constructor.name, d: b64(new Uint8Array(v.buffer, v.byteOffset, v.byteLength)) } : Array.isArray(v) ? v.map(pack) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, pack(x)])) : typeof v === 'number' && !isFinite(v) ? { __num: String(v) } : v);
 const unpack = v => { if (v && v.__ta) { const C = TA[v.__ta]; if (!C) throw new Error('unknown array type ' + v.__ta); const u = unb64(v.d); return new C(u.buffer, 0, u.byteLength / C.BYTES_PER_ELEMENT); } if (v && v.__num) return Number(v.__num); if (Array.isArray(v)) return v.map(unpack); if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, unpack(x)])); return v; };
 async function sessionBlob() { const ms = doneMovies(), settings = {}; for (const id of SET_IDS) { const e = $(id); settings[id] = e.type === 'checkbox' ? e.checked : e.value; }
-  const o = { format: 'scratchtracker-session', formatVersion: 1, tool: 'scratchtracker', version: TOOL_VERSION, saved: new Date().toISOString(), note: 'Results and settings only. The images are not stored; add the original movies again to see them under the overlay.', settings, style: STYLE, colors: S.colors || null, fig: S.fig ? { order: S.fig.order, on: S.fig.on, brk: S.fig.brk || {}, wt: S.fig.wt || {}, label: S.fig.label, font: S.fig.font, shape: S.fig.shape, touched: !!S.fig.touched } : null, conditions: S.conds.slice(),
+  const o = { format: 'scratchtracker-session', formatVersion: 1, tool: 'scratchtracker', version: TOOL_VERSION, saved: new Date().toISOString(), note: 'Results and settings only. The images are not stored; add the original movies again to see them under the overlay.', settings, style: STYLE, colors: S.colors || null, fig: S.fig ? { order: S.fig.order, on: S.fig.on, brk: S.fig.brk || {}, wt: S.fig.wt || {}, size: S.fig.size || null, label: S.fig.label, font: S.fig.font, shape: S.fig.shape, touched: !!S.fig.touched } : null, conditions: S.conds.slice(),
     representatives: Object.fromEntries(Object.entries(S.rep).filter(([, i]) => S.movies[i]).map(([g, i]) => [g, S.movies[i].name])),
     movies: ms.map(m => ({ name: m.name, group: m.group, exp: m.exp, um: m.um, dt: m.dt, calSrc: m.calSrc, mode: m.mode, times: m.times, rot: m.rot || 0, cellDiam: m.cellDiam || null, thumb: m.thumb ? pack(m.thumb) : null, labelCh: m.labelCh, nucCh: m.nucCh, sigCh: m.sigCh, sigType: m.sigType, nC: m.nC, meta: m.meta, res: pack(m.res) })) };
   const json = JSON.stringify(o); if (!window.CompressionStream) return new Blob([json], { type: 'application/json' });
@@ -1527,7 +1532,7 @@ async function openSession(file) { if (busy) { setStatus('Wait for the current s
   try { let buf = new Uint8Array(await file.arrayBuffer()); if (buf[0] === 0x1f && buf[1] === 0x8b) { if (!window.DecompressionStream) throw new Error('this browser cannot unpack a compressed session file'); buf = new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }
     const o = JSON.parse(new TextDecoder().decode(buf)); if (!o || o.format !== 'scratchtracker-session' || !Array.isArray(o.movies) || !o.movies.length) throw new Error('this is not a ScratchTracker session file');
     stop(); gapPaths.clear(); for (const id of SET_IDS) { const e = $(id), v = (o.settings || {})[id]; if (!e || v == null) continue; if (e.type === 'checkbox') e.checked = !!v; else e.value = v; }
-    Object.assign(STYLE, o.style || {}); applyStyle(false); S.colors = o.colors && typeof o.colors === 'object' ? Object.fromEntries(Object.entries(o.colors).filter(([k, v]) => /^#[0-9a-f]{6}$/i.test(v))) : {}; if (o.fig && Array.isArray(o.fig.order)) S.fig = { order: o.fig.order, on: o.fig.on || {}, brk: o.fig.brk || {}, wt: o.fig.wt || {}, label: o.fig.label || 'A', font: +o.fig.font || 0, shape: +o.fig.shape || 1.5, touched: !!o.fig.touched };
+    Object.assign(STYLE, o.style || {}); applyStyle(false); S.colors = o.colors && typeof o.colors === 'object' ? Object.fromEntries(Object.entries(o.colors).filter(([k, v]) => /^#[0-9a-f]{6}$/i.test(v))) : {}; if (o.fig && Array.isArray(o.fig.order)) S.fig = { order: o.fig.order, on: o.fig.on || {}, brk: o.fig.brk || {}, wt: o.fig.wt || {}, size: o.fig.size && typeof o.fig.size === 'object' ? o.fig.size : null, label: o.fig.label || 'A', font: +o.fig.font || 0, shape: +o.fig.shape || 1.5, touched: !!o.fig.touched };
     S.movies = o.movies.map(m => Object.assign({ exp: '', times: null, sigCh: null, sigType: 'intensity', labelCh: null, nucCh: null, nC: 1, calSrc: '' }, m, { files: [], noImages: true, status: 'done', err: '', res: unpack(m.res), thumb: m.thumb ? unpack(m.thumb) : null, M: null }));
     S.conds = (o.conditions || []).slice(); S.rep = {}; for (const m of S.movies) m.M = computeMetrics(m); for (const [g, nm] of Object.entries(o.representatives || {})) { const i = S.movies.findIndex(m => m.name === nm); if (i >= 0) S.rep[g] = i; }
     S.cur = -1; S.n = 0; $('run').disabled = false; await loadMovie(0); renderCompare(); showTab('movie');
@@ -1688,7 +1693,7 @@ async function buildFigure(note) { const F = S.fig || (figSync(), S.fig), names 
     // rows: every width that some run of consecutive blocks would fill is tried, and the one that leaves least empty room at the chosen shape is kept
     const bw = b => b.W + LW, pack = Wt => { const rows = [[]]; let rw = 0; for (const b of blocks) { if (rows[rows.length - 1].length && (F.brk[b.name] || rw + gap + bw(b) > Wt + 0.5)) { rows.push([]); rw = 0; } rows[rows.length - 1].push(b); rw += (rw ? gap : 0) + bw(b); } return rows; };
     const cands = new Set(); for (let i = 0; i < blocks.length; i++) { let w = 0; for (let j = i; j < blocks.length; j++) { if (j > i && F.brk[blocks[j].name]) break; w += (j > i ? gap : 0) + bw(blocks[j]); cands.add(Math.round(w)); } }
-    const wMin = Math.max(...blocks.map(bw)), shape = F.shape || 1.5; let best = null;
+    const wMin = Math.max(...blocks.map(bw)), shape = figRatio() || F.shape || 1.5; let best = null;
     for (const Wt of cands) { if (Wt < wMin - 0.5) continue; const rows = pack(Wt); let H = 0, used = 0, Wmax = 0;
       for (const r of rows) { let rh = 0, rwid = 0; for (const b of r) { used += bw(b) * b.H; rh = Math.max(rh, b.H); rwid += (rwid ? gap : 0) + bw(b); } H += rh + gap; Wmax = Math.max(Wmax, rwid); }
       const cost = 0.5 * (1 - used / (Wmax * H)) + Math.abs(Math.log(Wmax / H / shape)); if (!best || cost < best.cost) best = { cost, rows }; }
@@ -1708,6 +1713,29 @@ async function buildFigure(note) { const F = S.fig || (figSync(), S.fig), names 
     for (const row of rows) { let x = pad, h = Math.max(...row.map(b => b.H)); for (const b of row) { out += letter(lab(li++) || '', x, y) + (b.stills ? '<image href="' + b.stills.url + '" x="' + (x + LW) + '" y="' + y + '" width="' + b.W + '" height="' + b.H + '"/>' : '<g transform="translate(' + (x + LW) + ' ' + y + ')">' + b.body + '</g>'); rects.push({ name: b.name, x, y, w: b.W + LW, h }); x += LW + b.W + gap; } y += h + gap; }
     const H = y - gap + pad; return { svg: wrapSVG(W, H, out), rects, W: Math.ceil(W), H: Math.ceil(H), panels: li };
   } finally { STYLE.font = keepFont; } }
+// Output size of the figure. The quick sizes are the common column and page formats of journals, without naming any one of them: column widths differ by a few millimeters between publishers, so the width stays editable after a quick size is picked.
+const FIG_PRESETS = { auto: { name: 'Automatic' }, custom: { name: 'Custom size' },
+  col1: { name: 'Single column (85 mm wide)', unit: 'mm', w: 85 }, col1w: { name: 'Single column, wide (90 mm)', unit: 'mm', w: 90 }, col15: { name: '1.5 columns (120 mm)', unit: 'mm', w: 120 },
+  col2: { name: 'Double column (175 mm)', unit: 'mm', w: 175 }, col2w: { name: 'Double column, wide (183 mm)', unit: 'mm', w: 183 }, page: { name: 'Full page (175 by 230 mm)', unit: 'mm', w: 175, h: 230 },
+  letter: { name: 'US Letter text area (6.5 by 9 in)', unit: 'in', w: 6.5, h: 9 }, a4: { name: 'A4 text area (160 by 247 mm)', unit: 'mm', w: 160, h: 247 },
+  s169: { name: 'Slide, 16 : 9 (13.33 by 7.5 in)', unit: 'in', w: 13.333, h: 7.5 }, s43: { name: 'Slide, 4 : 3 (10 by 7.5 in)', unit: 'in', w: 10, h: 7.5 }, poster: { name: 'Poster panel (24 by 18 in)', unit: 'in', w: 24, h: 18 } };
+const FIG_AR = { '1:1': 1, '4:3': 4 / 3, '3:2': 1.5, '16:9': 16 / 9, '2:1': 2, '3:4': 0.75, '2:3': 2 / 3 };
+function figZ() { const F = S.fig || (figSync(), S.fig); if (!F.size || typeof F.size !== 'object') F.size = { preset: 'auto', unit: 'in', w: 0, h: 0, ar: 'free', dpi: 300 }; const Z = F.size; if (!FIG_PRESETS[Z.preset]) Z.preset = +Z.w > 0 ? 'custom' : 'auto'; if (!['in', 'mm', 'px'].includes(Z.unit)) Z.unit = 'in'; Z.w = Math.max(0, +Z.w || 0); Z.h = Math.max(0, +Z.h || 0); if (Z.ar !== 'free' && !FIG_AR[Z.ar]) Z.ar = 'free'; if (![150, 300, 600].includes(+Z.dpi)) Z.dpi = 300; return Z; }
+// Height of the output in its own unit, when the size fixes it (0 when the height follows the layout), and the width-to-height ratio that the layout then aims for.
+function figHeight() { const Z = figZ(); if (Z.preset === 'auto' || !Z.w) return 0; return FIG_AR[Z.ar] ? Z.w / FIG_AR[Z.ar] : Z.h; }
+function figRatio() { const h = figHeight(); return h ? Math.max(0.3, Math.min(5, figZ().w / h)) : 0; }
+// The figure at its chosen size: fitted into the stated width (and height, when one is fixed), centered, on a white canvas of exactly that size.
+function figSized(fg) { const Z = figZ(), auto = Z.preset === 'auto' || !Z.w; if (auto) return { svg: fg.svg, W: fg.W, H: fg.H, dx: 0, k: 3, note: fg.W + ' by ' + fg.H + ' units (' + (fg.W / fg.H).toFixed(2) + ' to 1). Exported PNG is 3 times this size in pixels.' };
+  const P = FIG_PRESETS[Z.preset] || {}, u = Z.unit, h = figHeight(), sc = h ? Math.min(Z.w / fg.W, h / fg.H) : Z.w / fg.W, Wc = Z.w / sc, Hc = h ? h / sc : fg.H, dx = (Wc - fg.W) / 2, hOut = h || fg.H * sc, inch = v => (u === 'in' ? v : u === 'mm' ? v / 25.4 : v / Z.dpi);
+  const root = /^<svg[^>]*>/.exec(fg.svg)[0], fs = (/font-size="([\d.]+)"/.exec(root) || [0, STYLE.font])[1], inner = fg.svg.slice(root.length).replace(/<\/svg>\s*$/, ''), num = v => (u === 'px' ? String(Math.round(v)) : +v.toFixed(u === 'in' ? 3 : 2) + u), show = v => (u === 'px' ? Math.round(v) : +v.toFixed(u === 'in' ? 2 : 1));
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ' + +Wc.toFixed(2) + ' ' + +Hc.toFixed(2) + '" width="' + num(Z.w) + '" height="' + num(hOut) + '"><rect width="100%" height="100%" fill="#ffffff"/><g transform="translate(' + +dx.toFixed(2) + ' 0)" font-family="Arial" font-size="' + fs + '" fill="#333333">' + inner + '</g></svg>';
+  const pxW = u === 'px' ? Z.w : inch(Z.w) * Z.dpi, pt = +fs * (inch(Z.w) / Wc) * 72, empty = 1 - fg.W * fg.H / (Wc * Hc), warn = [];
+  let note = show(Z.w) + ' by ' + show(hOut) + ' ' + u + (u === 'px' ? '' : ', PNG ' + Math.round(pxW) + ' by ' + Math.round(pxW * Hc / Wc) + ' pixels at ' + Z.dpi + ' dpi') + '. Text prints at ' + (u === 'px' ? Math.round(+fs * Z.w / Wc) + ' pixels' : pt.toFixed(1) + ' pt') + '.';
+  const print = /^(col|page|letter|a4)/.test(Z.preset) || Z.preset === 'custom';
+  if (u !== 'px' && print && pt < 5.95) warn.push('Most journals ask for text of 6 to 8 pt or more at the printed size: raise Text size, or use fewer panels in a row.');
+  if (u !== 'px' && print && pt > 12.05) warn.push('Text above 12 pt is larger than most journals print: lower Text size.');
+  if (h && empty > 0.12) warn.push(Math.round(empty * 100) + '% of the canvas is empty because the panels do not pack to this shape: change the row breaks, widths or panels.');
+  return { svg, W: Wc, H: Hc, dx, k: pxW / Wc, note: note + (warn.length ? ' ' + warn.join(' ') : ''), warn: warn.length > 0 }; }
 // The Figure view: the list of panels on the left, a live preview on the right. Panels are reordered by dragging in either place.
 let figBusy = false, figAgain = false;
 async function renderFigure() { const pane = $('pane-figure'); if (!pane || pane.hidden) return; if (figBusy) { figAgain = true; return; } figBusy = true;
@@ -1726,22 +1754,32 @@ async function renderFigure() { const pane = $('pane-figure'); if (!pane || pane
       row.addEventListener('dragover', ev => { ev.preventDefault(); row.classList.add('over'); }); row.addEventListener('dragleave', () => row.classList.remove('over'));
       row.addEventListener('drop', ev => { ev.preventDefault(); row.classList.remove('over'); const src = ev.dataTransfer.getData('text/x-fig'); if (src && src !== n) { figMove(src, n); renderFigure(); } });
       list.append(row); });
-    $('figLabel').value = F.label; $('figFont').value = F.font || ''; $('figFont').placeholder = String(STYLE.font); $('figShape').value = String(F.shape);
+    $('figLabel').value = F.label; $('figFont').value = F.font || ''; $('figFont').placeholder = String(STYLE.font); $('figShape').value = String(F.shape); figSizeUI();
     if (!order.some(n => F.on[n])) { prev.textContent = ''; msg.textContent = 'Check at least one panel.'; return; }
     msg.textContent = 'Drawing…'; const fg = await buildFigure(m => { msg.textContent = m; });
-    prev.innerHTML = fg.svg.replace(/ width="\d+" height="\d+"/, ''); const sv2 = prev.querySelector('svg'); sv2.style.width = '100%'; sv2.style.height = 'auto'; sv2.style.display = 'block';
-    for (const r of fg.rects) { const d = document.createElement('div'); d.className = 'fighit'; d.draggable = true; d.title = r.name + ' (drag onto another panel to move it there)'; d.style.left = r.x / fg.W * 100 + '%'; d.style.top = r.y / fg.H * 100 + '%'; d.style.width = r.w / fg.W * 100 + '%'; d.style.height = r.h / fg.H * 100 + '%';
+    const sz = figSized(fg); prev.innerHTML = sz.svg.replace(/ width="[^"]+" height="[^"]+"/, ''); const sv2 = prev.querySelector('svg'); sv2.style.width = '100%'; sv2.style.height = 'auto'; sv2.style.display = 'block'; sv2.style.outline = '1px solid var(--line)';
+    for (const r of fg.rects) { const d = document.createElement('div'); d.className = 'fighit'; d.draggable = true; d.title = r.name + ' (drag onto another panel to move it there)'; d.style.left = (r.x + sz.dx) / sz.W * 100 + '%'; d.style.top = r.y / sz.H * 100 + '%'; d.style.width = r.w / sz.W * 100 + '%'; d.style.height = r.h / sz.H * 100 + '%';
       d.addEventListener('dragstart', ev => { ev.dataTransfer.setData('text/x-fig', r.name); ev.dataTransfer.effectAllowed = 'move'; }); d.addEventListener('dragover', ev => { ev.preventDefault(); d.classList.add('over'); }); d.addEventListener('dragleave', () => d.classList.remove('over'));
       d.addEventListener('drop', ev => { ev.preventDefault(); d.classList.remove('over'); const src = ev.dataTransfer.getData('text/x-fig'); if (src && src !== r.name) { const o = S.fig.order, forward = o.indexOf(src) < o.indexOf(r.name); if (forward) { const nx = o[o.indexOf(r.name) + 1]; figMove(src, nx === src ? o[o.indexOf(r.name) + 2] : nx); } else figMove(src, r.name); renderFigure(); } });
       prev.append(d); }
-    msg.textContent = fg.panels + (fg.panels === 1 ? ' panel' : ' panels') + ', ' + fg.W + ' by ' + fg.H + ' units (' + (fg.W / fg.H).toFixed(2) + ' to 1). Exported PNG is 3 times this size in pixels.';
+    msg.textContent = fg.panels + (fg.panels === 1 ? ' panel' : ' panels') + ', ' + sz.note; msg.classList.toggle('warn', !!sz.warn);
   } catch (e) { $('figMsg').textContent = 'Could not draw the figure: ' + (e && e.message || e); }
   finally { figBusy = false; if (figAgain) { figAgain = false; renderFigure(); } } }
-function figInit() { $('figLabel').addEventListener('change', ev => { S.fig.label = ev.target.value; renderFigure(); });
-  $('figFont').addEventListener('change', ev => { const v = +ev.target.value; S.fig.font = v >= 6 && v <= 24 ? v : 0; renderFigure(); });
+function figSizeUI() { const Z = figZ(), auto = Z.preset === 'auto', ps = $('figPreset'); if (!ps.options.length) for (const [k, v] of Object.entries(FIG_PRESETS)) { const o = document.createElement('option'); o.value = k; o.textContent = v.name; ps.append(o); }
+  ps.value = Z.preset; $('figSizeRow').hidden = $('figArRow').hidden = auto; $('figDpiRow').hidden = auto || Z.unit === 'px'; const fixed = !auto && figHeight() > 0, r = v => (v ? String(+v.toFixed(Z.unit === 'px' ? 0 : Z.unit === 'in' ? 3 : 1)) : '');
+  $('figW').value = r(Z.w); $('figH').value = r(figHeight()); $('figH').disabled = !!FIG_AR[Z.ar]; $('figUnit').value = Z.unit; $('figAr').value = Z.ar; $('figDpi').value = String(Z.dpi); $('figShape').disabled = fixed; $('figShape').title = fixed ? 'The shape follows the width and height' : ''; }
+function figInit() { const zc = fn => ev => { fn(figZ(), ev.target.value); renderFigure(); }, conv = (v, a, b, dpi) => { const inch = a === 'in' ? v : a === 'mm' ? v / 25.4 : v / dpi; return b === 'in' ? inch : b === 'mm' ? inch * 25.4 : inch * dpi; };
+  $('figPreset').addEventListener('change', zc((Z, v) => { const P = FIG_PRESETS[v] || {}; Z.preset = v; if (P.w) { Z.unit = P.unit; Z.w = P.w; Z.h = P.h || 0; Z.ar = 'free'; } else if (v === 'custom' && !Z.w) { Z.unit = 'in'; Z.w = 7; Z.h = 0; Z.ar = 'free'; } }));
+  $('figW').addEventListener('change', zc((Z, v) => { Z.w = Math.max(0, +v || 0); Z.preset = 'custom'; }));
+  $('figH').addEventListener('change', zc((Z, v) => { Z.h = Math.max(0, +v || 0); Z.preset = 'custom'; }));
+  $('figUnit').addEventListener('change', zc((Z, v) => { Z.w = conv(Z.w, Z.unit, v, Z.dpi); Z.h = conv(Z.h, Z.unit, v, Z.dpi); Z.unit = v; Z.preset = 'custom'; }));
+  $('figAr').addEventListener('change', zc((Z, v) => { if (v === 'free' && FIG_AR[Z.ar]) Z.h = Z.w / FIG_AR[Z.ar]; Z.ar = v; Z.preset = 'custom'; }));
+  $('figDpi').addEventListener('change', zc((Z, v) => { Z.dpi = +v || 300; }));
+  $('figLabel').addEventListener('change', ev => { S.fig.label = ev.target.value; renderFigure(); });
+  $('figFont').addEventListener('change', ev => { const v = +ev.target.value; S.fig.font = v >= 6 && v <= 36 ? v : 0; renderFigure(); });
   $('figShape').addEventListener('input', ev => { S.fig.shape = +ev.target.value || 1.5; renderFigure(); });
   $('figReset').addEventListener('click', () => { S.fig = null; figSync(); renderFigure(); });
-  const save = kind => async () => { const st = $('expStatus'); try { st.classList.remove('err'); st.textContent = 'Building the figure…'; const fg = await buildFigure(m => { st.textContent = m; }); await saveOut(kind === 'svg' ? fg.svg : await rasterSVG(fg.svg, 3), 'figure.' + kind); } catch (e) { st.classList.add('err'); st.textContent = 'Could not export: ' + (e && e.message || e); } };
+  const save = kind => async () => { const st = $('expStatus'); try { st.classList.remove('err'); st.textContent = 'Building the figure…'; const fg = await buildFigure(m => { st.textContent = m; }); const sz = figSized(fg); await saveOut(kind === 'svg' ? sz.svg : await rasterSVG(sz.svg, sz.k), 'figure.' + kind); } catch (e) { st.classList.add('err'); st.textContent = 'Could not export: ' + (e && e.message || e); } };
   $('figPNG').addEventListener('click', save('png')); $('figSVG').addEventListener('click', save('svg')); }
 async function rasterSVG(svg, k) { const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })), img = new Image();
   try { await new Promise((r, j) => { img.onload = r; img.onerror = () => j(new Error('the figure could not be drawn')); img.src = url; });

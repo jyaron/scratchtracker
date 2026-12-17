@@ -8,7 +8,7 @@ authors:
     given-names: Jordan
     affiliation: "Arizona State University"
     orcid: "https://orcid.org/0000-0002-4133-474X"
-version: "0.26.0"
+version: "0.27.1"
 date-released: "2026-12-17"
 license: GPL-3.0-or-later
 url: "https://scratchtracker.org"

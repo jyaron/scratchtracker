@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.27.1
+
+- The quick sizes of the Figure view name formats and no journals: single column (85 and 90 mm), 1.5 columns
+  (120 mm), double column (175 and 183 mm), full page, the text area of US Letter and A4 pages, 16:9 and 4:3
+  slides, and a poster panel. The width stays editable after a quick size is picked.
+- The note on text size is general: it appears when text would print below 6 pt or above 12 pt.
+
+## 0.27.0
+
+- Figure view: the output size can be set. Width and height are given in inches, millimeters or pixels, with a
+  PNG resolution of 150, 300 or 600 dpi; the height can be left empty to follow the layout.
+- A fixed aspect ratio (1:1, 4:3, 3:2, 16:9, 2:1, 3:4, 2:3) sets the height from the width, and the layout
+  aims for that shape.
+- Quick sizes for common column, page and slide formats.
+- The preview shows the canvas at the chosen size, and the line above it gives the size in pixels and the
+  point size at which the text prints, with a note when the text would print too small or too large.
+- SVG exports carry the physical size. Figure text size can be set up to 36.
+
 ## 0.26.0
 
 - A condition mean no longer breaks where one movie lacks a single value: in a curve of 30 or more points, one

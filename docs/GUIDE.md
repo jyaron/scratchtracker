@@ -174,7 +174,12 @@ preview.
    panel, and a **Width** from narrow to widest, which sets the share of its row that the panel takes.
 4. Set the **Panel labels** (A, a, A., a., (A), (a), a), or none), the **Text size** of the figure, and its
    **Shape** from tall to wide. The preview is redrawn after every change.
-5. Save the figure as PNG, or as SVG to edit the panels in Illustrator or Inkscape.
+5. Set the **Size** if the figure has to meet a stated size. A column or page entry sets a common printed width,
+   which you can then edit to the exact value in your journal's figure guideline; **Custom size** takes a width and an optional height in inches, millimeters or pixels, or a fixed
+   **Aspect ratio**. The line above the preview gives the size in pixels and the point size at which the text
+   will print. Column widths differ by a few millimeters between publishers, so check the guideline of
+   your journal.
+6. Save the figure as PNG, or as SVG to edit the panels in Illustrator or Inkscape.
 
 Panels keep one text size. Rows fill the width of the figure: charts are redrawn with wider plots where a row
 falls short, and shorter charts are redrawn to the height of their row. Line weight, gridlines, axis lines, chart
