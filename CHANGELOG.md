@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.26.0
+
+- A condition mean no longer breaks where one movie lacks a single value: in a curve of 30 or more points, one
+  or two missing points inside a movie's curve are filled on the straight line between their neighbors before
+  the mean is taken. Longer gaps and distance profiles are left as they are.
+- Maps by distance and time have round values on the distance axis.
+- The titles of the three distance ranges are rounded (for example 0 to 150 µm); the note under each chart gives
+  the exact range.
+- The key of a velocity field is one line on a strip under the image, where it covers no arrows.
+- On maps, the marker lines are drawn under their labels, and a label moves to the left of its line when the
+  next marker is too close for it to fit.
+
 ## 0.25.0
 
 - Map colors can be chosen in the chart style row: five palettes, or any colors for high values, zero and

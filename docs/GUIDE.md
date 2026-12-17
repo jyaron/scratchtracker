@@ -89,7 +89,8 @@ The Comparison view appears when at least two tracked movies exist.
    are never used as replicates.
 3. Choose the **Test**: one-way ANOVA with Tukey-Kramer, Kruskal-Wallis with Dunn (Holm), or a permutation test.
 4. Choose how curves are drawn: each movie, or the condition mean with a band of 1 SD or 1 SEM.
-   Condition means are drawn where every movie of the condition has a value. If movies differ in length and you
+   Condition means are drawn where every movie of the condition has a value; one or two missing time points
+   within a movie are bridged. If movies differ in length and you
    want the curves to run on, set **Means are drawn where** to more than half of the movies.
 5. Maps by distance and time take their colors from **Map colors** in the chart style row: pick a palette, or
    set the colors of high values, zero and values below zero yourself. **Swap high and low** exchanges the two
