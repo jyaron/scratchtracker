@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.25.0
+
+- Map colors can be chosen in the chart style row: five palettes, or any colors for high values, zero and
+  values below zero, with a button to swap high and low. The choice applies to every map by distance and time,
+  on the page and in exports, and is saved in the session file.
+- A map of wound-directed velocity with next to nothing below zero has a color bar from zero up. The colors of
+  the cells are unchanged.
+- "First contact" and "closed" markers that are drawn per condition are explained in a key above the chart and
+  in exported figures; an assembled figure carries the key once.
+- Marker labels on maps have a light backing, so that they stay readable over dark cells.
+- Condition means are drawn only where every movie of the condition has a value, so the number of movies
+  behind a curve no longer falls along it. The earlier rule, more than half of the movies, can be chosen in
+  the comparison view.
+- Velocity fields carry a key: the heading colors, the speed that the reference arrow stands for, and a note
+  that the field is the mean over the movie.
+
 ## 0.24.0
 
 - Condition colors can be chosen: click the color beside a condition to pick another, for example to match the

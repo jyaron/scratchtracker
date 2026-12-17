@@ -17,7 +17,8 @@ vertical axis, and maps share one color bar. The Export view saves every set as 
 
 The Figure view builds one lettered figure with a live preview. Check the panels to include, and drag them into
 order in the list or directly in the preview. Set the panel labels (A, a, A., a., (A), (a), a), or none), the
-text size and the shape of the figure from tall to wide. Each checked panel can also start a new row and take a
+text size and the shape of the figure from tall to wide. The colors of the maps by distance and time are set under Map colors in the chart style row,
+as a palette or as your own colors for high values, zero and values below zero. Each checked panel can also start a new row and take a
 larger or smaller share of its row. Rows fill the width of the figure and panels keep one
 text size. Save it as PNG, or as SVG to edit the panels afterward.
 
