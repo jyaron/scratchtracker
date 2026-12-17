@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.22.0
+
+- Summary figure: rows fill the width of the figure. Charts in a row that falls short are redrawn with wider
+  plots, and shorter charts are redrawn to the height of their row, with text at the same size. Stills take the
+  height of the charts beside them, and a row of stills alone is enlarged to the full width.
+
+## 0.21.0
+
+- Summary figure: the panels are chosen from a checklist (the stills, the selected measure, wound closure and
+  every assembled set), lettered in the order listed. The layout adjusts to the number chosen: panels keep one
+  text size and are packed into rows with the least empty room at a shape near 3:2.
+- The conditions are named once, in the legend of the first panel that uses their colors.
+
+## 0.20.0
+
+- Assembled figures whose panels show the same measure (the distance ranges, the healing phases, and the maps of
+  one measure across conditions) are drawn on a single vertical axis: the panels sit against one another, only
+  the first carries the tick labels and axis title, and each keeps its own horizontal axis. Maps carry one color
+  bar for the row.
+- Summary figure: one lettered figure with stills of a representative movie per condition, wound closure,
+  wound-directed velocity in three distance ranges, and its map for each condition. PNG and SVG.
+
+## 0.19.0
+
+- Assembled figures: charts meant to be read together are saved as one file, side by side at one size, with a
+  label on each panel and a single legend when every panel has the same one. Each group of the Comparison view
+  offers its sets (time courses, distance profiles, maps, distance ranges, healing phases, velocity fields,
+  headings, motion statistics), and the Export view saves all of them as one ZIP.
+- Maps of the same measure span one time axis across conditions, and heading plots use one radial scale.
+
+## 0.18.3
+
+- Charts that share a vertical axis now have identical axes: the three distance ranges of wound-directed velocity,
+  and the three healing phases of each measure. The shared range covers every curve and band drawn, and the
+  horizontal axes match as well.
+- Labels of the first-contact and closure markers no longer overlap when the two markers are close together.
+
 ## 0.18.2
 
 - First public release.

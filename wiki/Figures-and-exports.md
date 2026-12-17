@@ -5,6 +5,22 @@
 Each chart has PNG, SVG and CSV buttons in its corner. Use PNG for slides, SVG for editing in Illustrator or
 Inkscape, and CSV for the plotted numbers.
 
+## Assembled figures
+
+Charts that belong together can be saved as one figure. Under each group heading in the Comparison view, a line
+beginning "As one figure" offers PNG and SVG for a set of panels: for example the three distance ranges, or the
+maps of one measure for every condition. Panels are placed side by side on their shared scales, each with a
+label, and with one legend when all panels have the same one. Panels that show the same measure share a single
+vertical axis, and maps share one color bar. The Export view saves every set as one ZIP.
+
+## Summary figure
+
+The Export view also builds one lettered figure from the panels you check: the stills of a representative movie
+per condition, the selected measure, wound closure, and any of the assembled sets. Panels are lettered in the
+order listed, the layout adjusts to the number chosen, and charts are redrawn wider or taller so that every row
+fills the figure. Set the chart style first; the square shape suits it.
+Save it as SVG to edit the panels afterward.
+
 ## Chart style
 
 The Chart style strip applies to the page and to every exported figure: gridlines, axis lines and ticks, text

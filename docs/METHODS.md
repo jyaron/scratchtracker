@@ -122,8 +122,8 @@ top (Lord et al. 2020).
 
 - A condition mean over time or distance is drawn only where more than half of the condition's movies have a
   value, and a curve is never extended beyond its own data.
-- Maps of the same measure share one color scale across conditions, and profiles of the same measure share one
-  vertical axis.
+- Maps of the same measure share one color scale and one time axis across conditions. Charts of the same measure
+  across distance ranges or healing phases have identical axes. Heading plots use one radial scale.
 - Figure-panel columns span from the start until the last of the shown wounds closes.
 - The default representative movie of a condition is the one nearest the condition's median on the first of
   these that differs among its movies: final closure, time to half closure, time to closure, closure rate.

@@ -125,6 +125,14 @@ All figures use Arial. Exported figures have a white background and dark text wh
 Every chart has **PNG**, **SVG** and **CSV** buttons in its corner: PNG for slides, SVG for editing in Illustrator
 or Inkscape, and CSV for the plotted numbers.
 
+Charts that are meant to be read together can be saved as one assembled figure. Under the heading of each group
+in the Comparison view, a line beginning "As one figure" names a set of panels and offers PNG and SVG. The panels
+are placed side by side on the scales they share, each with a label, and with a single legend when every panel
+has the same one. Panels that show the same measure (the distance ranges, the healing phases, the maps of one
+measure across conditions) share a single vertical axis, and maps share one color bar. The sets are the time courses, the profiles by distance, the maps of each measure
+across conditions, the three distance ranges, the three healing phases, the velocity fields, the heading plots and
+the motion statistics.
+
 The **Export** view lists every other file with its format and a Save button:
 
 - **Tables for GraphPad Prism:** a ZIP with one table per measure (one column per condition) and time courses,
@@ -134,6 +142,14 @@ The **Export** view lists every other file with its format and a Save button:
 - **Methods paragraph:** text written from the settings used, with the sources of the methods. Check each
   statement before it goes into a manuscript.
 - **All figures:** every chart as one ZIP.
+- **Assembled comparison figures:** every assembled figure as one ZIP.
+- **Summary figure:** one lettered figure for a manuscript or a slide, built from the panels you check: the
+  stills of a representative movie per condition, the selected measure, wound closure, and any of the assembled
+  sets. Panels are lettered in the order listed and keep one text size. The layout adjusts to the number chosen, and
+  charts are redrawn wider or taller where needed so that every row fills the figure.
+  By default the figure holds the stills, wound closure, the maps of wound-directed velocity and its three
+  distance ranges. It follows the chart style and the figure-panel options, and the stills need the images to be
+  loaded. The SVG opens in Illustrator or Inkscape with every chart panel editable.
 - **Overlay movie:** MP4 at Standard or High quality, or GIF for slide software, with an optional time stamp and
   scale bar.
 - **Figure panels:** the wound at evenly spaced times as a row of stills, for one movie or with one row per

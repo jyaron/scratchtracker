@@ -22,8 +22,9 @@ Developed by the Yaron Lab at Arizona State University.
 - Analyzes static photo series, with a few time points and no tracking.
 - Compares conditions across movies with one value per movie or per experiment: one-way ANOVA with Tukey-Kramer,
   Kruskal-Wallis with Dunn-Holm, or an exact permutation test.
-- Exports figures (PNG, SVG), the numbers behind every chart (CSV), tables laid out for GraphPad Prism, overlay
-  movies (MP4, GIF), multi-panel still figures, a methods paragraph and a session file.
+- Exports figures (PNG, SVG), assembled multi-panel figures on shared axes, a lettered summary figure, the numbers
+  behind every chart (CSV), tables laid out for GraphPad Prism, overlay movies (MP4, GIF), multi-panel still
+  figures, a methods paragraph and a session file.
 
 Files are processed in the browser tab and never leave the computer. The page makes no network request.
 
