@@ -173,8 +173,16 @@ body[data-shape="tall"] .chart svg:not(.fixed),body[data-shape="tall"] .chart ca
 .cstyle input[type=number]{width:58px;padding:3px 5px;border:1px solid var(--line);border-radius:5px;background:var(--panel)}.cstyle select{padding:3px 5px;border:1px solid var(--line);border-radius:5px;background:var(--panel)}
 .cnav{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:12.5px;color:var(--muted)}.cnav:empty{display:none}.cnav button{all:unset;cursor:pointer;color:var(--accent);border:1px solid var(--line);border-radius:999px;padding:2px 11px;background:var(--panel)}.cnav button:hover{border-color:var(--accent)}.cnav button:focus-visible{outline:2px solid var(--accent)}
 .chead{scroll-margin-top:72px}
-.xrow.xsum{grid-template-columns:minmax(0,1fr) auto auto}.xrow.xsum .xd{grid-column:1/-1;grid-row:2}
-.sumpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 16px;flex-basis:100%;min-width:0;margin:4px 0 2px}.sumpick label{display:flex;align-items:flex-start;gap:6px;font-size:12.5px;color:var(--ink);min-width:0;line-height:1.3;white-space:normal}.sumpick input{flex:none;margin-top:2px}
+.figwrap{display:grid;grid-template-columns:minmax(280px,340px) minmax(0,1fr);gap:16px;align-items:start}@media (max-width:1000px){.figwrap{grid-template-columns:1fr}}
+.figside h3{font-size:15px;margin:0 0 4px}.figlist{display:flex;flex-direction:column;gap:2px;margin:8px 0 10px}
+.figrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:6px;padding:4px 6px;border:1px solid transparent;border-radius:6px;font-size:13px;color:var(--muted)}.figrow.on{color:var(--ink);background:var(--soft)}.figrow.over{border-color:var(--accent)}
+.figex{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);padding:1px 0 2px}.figex label{display:inline-flex;align-items:center;gap:5px}.figex select{font:inherit;font-size:12px;padding:1px 4px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink)}
+.figrow .grip{cursor:grab;color:var(--muted);font-size:12px;letter-spacing:-2px;user-select:none}.figrow label{display:flex;gap:6px;align-items:flex-start;min-width:0;white-space:normal;line-height:1.3}.figrow input{flex:none;margin-top:2px}
+.figrow button.ord{all:unset;cursor:pointer;font-size:13px;padding:0 4px;border-radius:3px;color:var(--muted)}.figrow button.ord:hover:not(:disabled){color:var(--accent)}.figrow button.ord:disabled{opacity:.3;cursor:default}.figrow button.ord:focus-visible{outline:2px solid var(--accent)}
+.figopt{display:flex;flex-direction:column;gap:8px;margin:4px 0 8px;font-size:13px}.figopt label{display:flex;align-items:center;justify-content:space-between;gap:10px}.figopt select,.figopt input[type=number]{padding:4px 6px;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--ink);font:inherit;width:140px}.figshape span{font-size:11.5px;color:var(--muted)}.figshape input{flex:1;min-width:60px}
+.figact{display:flex;gap:8px;align-items:center;margin-top:10px}
+.figprev{position:relative;background:#fff;border:1px solid var(--line);border-radius:4px;overflow:hidden}.figprev:empty{display:none}.fighit{position:absolute;cursor:grab;border:2px solid transparent;border-radius:4px}.fighit:hover{border-color:rgba(140,29,64,.35)}.fighit.over{border-color:var(--accent);background:rgba(140,29,64,.06)}
+#figMsg{margin-bottom:8px}
 .asm{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;color:var(--muted)}.asm span{margin-right:2px}.asm button{font:inherit;font-size:11px;font-weight:700;padding:2px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--muted);cursor:pointer}.asm button:hover{color:var(--accent);border-color:var(--accent)}.asm button:focus-visible{outline:2px solid var(--accent)}
 .chead{grid-column:1/-1;margin-top:8px;padding-top:12px;border-top:1px solid var(--line)}.chead:first-child{margin-top:0;padding-top:0;border-top:0}
 .chead h3{font-size:15px;font-weight:700}.chead p{margin:2px 0 0;font-size:12.5px;color:var(--muted);max-width:100ch}
@@ -205,6 +213,7 @@ tr:last-child td{border-bottom:0}
 .cond{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto auto;gap:7px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:3px 8px;background:var(--panel)}
 .cond.over{border-color:var(--accent);background:var(--accent-soft)}
 .cond i{width:10px;height:10px;border-radius:2px}
+.cond input.csw{appearance:none;-webkit-appearance:none;width:16px;height:16px;padding:0;border:1px solid var(--line);border-radius:3px;background:none;cursor:pointer}.cond input.csw::-webkit-color-swatch-wrapper{padding:0}.cond input.csw::-webkit-color-swatch{border:0;border-radius:2px}.cond input.csw::-moz-color-swatch{border:0;border-radius:2px}
 .cond .grip{cursor:grab;color:var(--muted);font-size:12px;letter-spacing:-2px;padding:0 2px;user-select:none}
 .cond .ords{display:flex;gap:1px}
 .cond button.ord{font-size:13px;padding:0 3px;border-radius:3px}.cond button.ord:hover:not(:disabled){color:var(--accent)}.cond button.ord:disabled{opacity:.3;cursor:default}.cond button.ord:focus-visible{outline:2px solid var(--accent)}
@@ -268,6 +277,7 @@ tr:last-child td{border-bottom:0}
     <button type="button" role="tab" id="tab-movie" data-tab="movie" aria-controls="pane-movie" aria-selected="true">Movie</button>
     <button type="button" role="tab" id="tab-compare" data-tab="compare" aria-controls="pane-compare" aria-selected="false" tabindex="-1">Comparison<span class="count" id="cmpCount"></span></button>
     <button type="button" role="tab" id="tab-export" data-tab="export" aria-controls="pane-export" aria-selected="false" tabindex="-1">Export</button>
+    <button type="button" role="tab" id="tab-figure" data-tab="figure" aria-controls="pane-figure" aria-selected="false" tabindex="-1">Figure</button>
     <button type="button" role="tab" id="tab-about" data-tab="about" aria-controls="pane-about" aria-selected="false" tabindex="-1">About and references</button>
   </nav>
   <div class="barright">
@@ -294,7 +304,7 @@ tr:last-child td{border-bottom:0}
   <div id="conds" hidden>
     <h3 class="sub">Conditions</h3>
     <div id="condList"></div>
-    <p class="hint" id="condHint" style="margin:6px 0 2px">The order here is the order in every chart, table and figure. Use the arrows or drag ⋮⋮ to change it.</p>
+    <p class="hint" id="condHint" style="margin:6px 0 2px">The order here is the order in every chart, table and figure. Use the arrows or drag ⋮⋮ to change it. Click a color to choose another. <button class="link" type="button" id="colReset" hidden>Reset colors</button></p>
     <div class="condadd"><input id="condNew" type="text" placeholder="New condition name" aria-label="New condition name"><button class="btn" id="condAdd" type="button">Add</button></div>
     <div id="bulk" hidden><span id="bulkN"></span> <select id="bulkSel" aria-label="Condition for the checked movies"></select></div>
     <h3 class="sub">Movies <button class="link" id="selAll" type="button">check all</button></h3>
@@ -427,7 +437,7 @@ tr:last-child td{border-bottom:0}
       <div class="xrow"><div class="xn">Everything for this movie</div><div class="xd">All tables and figures, the record and the methods paragraph</div><div class="xf">ZIP</div><button class="btn sm" data-exp="bundle" disabled>Save</button></div>
       <div class="xrow"><div class="xn">All figures</div><div class="xd">Each chart as PNG and SVG, with a CSV of the plotted numbers</div><div class="xf">ZIP</div><button class="btn sm" data-exp="figs" disabled>Save</button></div>
       <div class="xrow"><div class="xn">Assembled comparison figures</div><div class="xd">Charts meant to be read together, side by side at one scale with one legend: time courses, distance profiles, maps, distance ranges, healing phases, fields, headings</div><div class="xf">ZIP</div><button class="btn sm" data-exp="asm" disabled>Save</button></div>
-      <div class="xrow xsum"><div class="xn">Summary figure</div><div class="xd"><span>One lettered figure from the panels you choose, with text at one size throughout. Uses the chart style and the figure-panel options.</span><div id="sumPick" class="sumpick"></div><span class="xnote" id="sumNote"></span></div><div class="xf">PNG, SVG</div><div class="xact"><button class="btn sm" data-exp="sumPNG" disabled>PNG</button><button class="btn sm" data-exp="sumSVG" disabled>SVG</button></div></div>
+      <div class="xrow"><div class="xn">Summary figure</div><div class="xd">One lettered figure from the comparison. Choose, order and preview its panels in the <button class="link" type="button" id="toFigure">Figure view</button>.</div><div class="xf">PNG, SVG</div><div class="xact"><button class="btn sm" data-exp="sumPNG" disabled>PNG</button><button class="btn sm" data-exp="sumSVG" disabled>SVG</button></div></div>
       <div class="xrow"><div class="xn">Track coordinates</div><div class="xd">One row per track per frame</div><div class="xf">CSV</div><button class="btn sm" data-exp="tracks" disabled>Save</button></div>
       <div class="xrow"><div class="xn">Per-track summary</div><div class="xd">Speed, directionality and heading of each track</div><div class="xf">CSV</div><button class="btn sm" data-exp="summary" disabled>Save</button></div>
       <div class="xrow"><div class="xn">Per-frame summary</div><div class="xd">Cell-free area, mean speed and drift in each frame</div><div class="xf">CSV</div><button class="btn sm" data-exp="frames" disabled>Save</button></div>
@@ -466,6 +476,23 @@ tr:last-child td{border-bottom:0}
   </section>
 </div>
 
+<div class="pane" id="pane-figure" role="tabpanel" aria-labelledby="tab-figure" hidden>
+  <div class="figwrap">
+    <div class="figside card">
+      <h3>Figure</h3>
+      <p class="hint">One lettered figure from the comparison. Check the panels to include, and drag them into order here or in the preview. Rows fill the width, and charts are redrawn to fit at one text size.</p>
+      <div id="figList" class="figlist"></div>
+      <div class="figopt">
+        <label>Panel labels <select id="figLabel"><option value="A">A, B, C</option><option value="a">a, b, c</option><option value="A.">A., B., C.</option><option value="a.">a., b., c.</option><option value="(A)">(A), (B), (C)</option><option value="(a)">(a), (b), (c)</option><option value="a)">a), b), c)</option><option value="none">none</option></select></label>
+        <label>Text size <input type="number" id="figFont" min="6" max="24" step="0.5" title="Leave empty to use the text size of the chart style"></label>
+        <label class="figshape">Shape <span>tall</span><input type="range" id="figShape" min="0.6" max="3" step="0.1" value="1.5" aria-label="Figure shape, from tall to wide"><span>wide</span></label>
+      </div>
+      <p class="hint">Line weight, gridlines, axis lines, panel shape and healing-phase markers follow the chart style in the Comparison view. The stills follow the figure-panel options in the Export view.</p>
+      <div class="figact"><button class="btn sm" id="figPNG" type="button" disabled>Save PNG</button><button class="btn sm" id="figSVG" type="button" disabled>Save SVG</button><button class="link" id="figReset" type="button">Reset</button></div>
+    </div>
+    <div class="figmain card"><div id="figMsg" class="hint"></div><div id="figPrev" class="figprev"></div></div>
+  </div>
+</div>
 <div class="pane" id="pane-about" role="tabpanel" aria-labelledby="tab-about" hidden>
 <div class="about">
   <h2 class="sech">About ScratchTracker</h2>
@@ -568,7 +595,9 @@ async function addFiles(list) {
   await view1(first);
 }
 function groupOrder() { for (const m of S.movies) if (!S.conds.includes(m.group)) S.conds.push(m.group); return S.conds; }
-const groupColor = g => { const i = groupOrder().indexOf(g); return i >= 0 && i < 8 ? 'var(--g' + (i + 1) + ')' : 'var(--muted)'; };
+// A condition takes the color of its place in the list unless one was chosen for it.
+const groupColor = g => { if (S.colors && S.colors[g]) return S.colors[g]; const i = groupOrder().indexOf(g); return i >= 0 && i < 8 ? 'var(--g' + (i + 1) + ')' : 'var(--muted)'; };
+const colorHex = c => { const m = /^var\((--[\w-]+)\)$/.exec(c), v = m ? getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim() : c; if (/^#[0-9a-f]{6}$/i.test(v)) return v; if (/^#[0-9a-f]{3}$/i.test(v)) return '#' + v.slice(1).split('').map(x => x + x).join(''); const cv = document.createElement('canvas').getContext('2d'); cv.fillStyle = v; return cv.fillStyle; };
 function renderList() {
   renderConds(); renderReps(); const ul = $('mlist'); ul.textContent = ''; $('mhint').hidden = !S.movies.length; $('fileinfo').hidden = S.movies.length > 0;
   const gUm = numOrNull($('umpx').value), gDt = numOrNull($('dtmin').value), kT = dtK();
@@ -1091,7 +1120,7 @@ function renderCompare() {
   if (live.length) { chartGroup('Motion statistics', 'Curves that describe how persistent and how coordinated the motion is.');
     curve('Mean squared displacement', 'Squared displacement of tracks against the time lag. A steeper rise means more persistent motion.', live, m => { const u = cmpUnits(m), xs = [], ys = []; m.M.msd.forEach((v, L) => { if (L >= 1 && isFinite(v)) { xs.push(u.hasTime ? u.tOf(L) - u.tOf(0) : L); ys.push(v * u.LF * u.LF); } }); return { x: xs, y: ys }; }, { xLabel: 'Lag (' + U.tU + ')', yLabel: 'MSD (' + U.lenU + '²)', unit: U.lenU + '²', xTip: v => fmt(v, 2) + ' ' + U.tU, aria: 'Mean squared displacement by condition' });
     curve('Velocity correlation by distance', 'Correlation of velocity fluctuations between pairs of tracks against their separation. The correlation length is where this falls to 1/e.', live, m => { const u = cmpUnits(m); return { x: m.M.corr.map(p => p[0] * u.LF), y: m.M.corr.map(p => p[1]) }; }, { xLabel: 'Separation (' + U.lenU + ')', yLabel: 'Correlation', unit: '', xTip: v => fmt(v, 0) + ' ' + U.lenU, aria: 'Velocity correlation by separation and condition' }); }
-  figSet('Motion statistics', since(), 2); queueMicrotask(renderSumPick);
+  figSet('Motion statistics', since(), 2); queueMicrotask(() => { figSync(); renderFigure(); });
   // statistics
   const box = $('cmpStats'); box.textContent = ''; const h = document.createElement('h3'); h.textContent = 'Multiple comparisons: ' + c.label.toLowerCase(); box.append(h);
   const para = t => { const p = document.createElement('p'); p.textContent = t; box.append(p); return p; };
@@ -1130,7 +1159,7 @@ function csvAllTracks() {
   for (const m of doneMovies()) { const lines = Metrics.csvSummary(m.M, cmpUnits(m)).trimEnd().split('\n'); if (!out) out = 'movie,condition,experiment,' + lines[0] + '\n'; const pre = q(m.name) + ',' + q(m.group) + ',' + q(m.exp || '') + ','; for (let i = 1; i < lines.length; i++) out += pre + lines[i] + '\n'; }
   return out;
 }
-const TOOL_VERSION = '0.22.0';
+const TOOL_VERSION = '0.24.0';
 function analysisRecord() {
   return JSON.stringify({ tool: 'scratchtracker', version: TOOL_VERSION, created: new Date().toISOString(), min_track_frames: +$('minLen').value | 0,
     movies: doneMovies().map(m => { const U = units(m), vals = {}; for (const k of Object.keys(CMP)) { const v = Metrics.movieValue(m.M, k, U); vals[k] = { value: isFinite(v) ? +v.toPrecision(6) : null, unit: CMP[k].unit(U) }; }
@@ -1278,7 +1307,7 @@ document.querySelectorAll('[data-exp]').forEach(btn => btn.addEventListener('cli
     let data, filename;
     if (kind === 'prism') { const f = prismTables(); if (!f.length) throw new Error('no values to tabulate yet'); data = await makeZip(f); filename = 'migration_prism_tables.zip'; }
     else if (kind === 'methods') { data = methodsText(); filename = 'migration_methods.txt'; }
-    else if (kind === 'sumPNG' || kind === 'sumSVG') { st.textContent = 'Building the summary figure…'; const fg = await summaryFigure(m => { st.textContent = m; }); data = kind === 'sumSVG' ? fg.svg : await rasterSVG(fg.svg, 3); filename = 'summary_figure.' + (kind === 'sumSVG' ? 'svg' : 'png'); }
+    else if (kind === 'sumPNG' || kind === 'sumSVG') { st.textContent = 'Building the summary figure…'; const fg = await buildFigure(m => { st.textContent = m; }); data = kind === 'sumSVG' ? fg.svg : await rasterSVG(fg.svg, 3); filename = 'summary_figure.' + (kind === 'sumSVG' ? 'svg' : 'png'); }
     else if (kind === 'asm') { st.textContent = 'Assembling figures…'; data = await makeZip(await assembledFiles()); filename = base() + '_assembled_figures.zip'; }
     else if (kind === 'figs') { st.textContent = 'Drawing figures…'; data = await makeZip((await figureFiles($('charts'), '')).concat(await figureFiles($('cmpCharts'), 'comparison_'))); filename = base() + '_figures.zip'; }
     else if (kind === 'traces') { data = csvSignalTraces(); filename = base() + '_signal_traces.csv'; }
@@ -1305,6 +1334,7 @@ document.querySelectorAll('[data-exp]').forEach(btn => btn.addEventListener('cli
 
 /* ---------- conditions: a named list that movies are assigned to ---------- */
 function renderConds() {
+  { const cr = $('colReset'); if (cr) cr.hidden = !(S.colors && Object.keys(S.colors).length); }
   const box = $('condList'); box.textContent = ''; $('conds').hidden = !S.movies.length; const order = groupOrder();
   order.forEach(g => { const n = S.movies.filter(m => m.group === g).length, d = document.createElement('div'); d.className = 'cond'; d.title = 'Drop movies here to assign them to this condition';
     const at0 = order.indexOf(g), move = to => { if (to < 0 || to >= S.conds.length || to === at0) return; S.conds.splice(at0, 1); S.conds.splice(to, 0, g); renderList(); renderCompare(); };
@@ -1312,9 +1342,11 @@ function renderConds() {
     grip.addEventListener('dragstart', ev => { ev.dataTransfer.setData('application/x-cond', g); ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setDragImage(d, 10, 10); });
     const mk = (txt, lab, to, off) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ord'; b.textContent = txt; b.title = lab; b.setAttribute('aria-label', lab + ': ' + g); b.disabled = off; b.addEventListener('click', () => move(to)); return b; };
     const ord = document.createElement('span'); ord.className = 'ords'; ord.append(mk('↑', 'Move up', at0 - 1, at0 === 0), mk('↓', 'Move down', at0 + 1, at0 === order.length - 1));
-    const sw = document.createElement('i'); sw.style.background = groupColor(g); const inp = document.createElement('input'); inp.value = g; inp.setAttribute('aria-label', 'Condition name');
+    const sw = document.createElement('input'); sw.type = 'color'; sw.className = 'csw'; sw.value = colorHex(groupColor(g)); sw.title = 'Choose the color of this condition'; sw.setAttribute('aria-label', 'Color of ' + g);
+    sw.addEventListener('change', () => { if (!S.colors) S.colors = {}; S.colors[g] = sw.value; renderList(); if (S.res && S.M) renderCurrent(); renderCompare(); });
+    const inp = document.createElement('input'); inp.value = g; inp.setAttribute('aria-label', 'Condition name');
     inp.addEventListener('change', () => { const v = inp.value.trim(); if (!v || v === g) { inp.value = g; return; } for (const m of S.movies) if (m.group === g) m.group = v;
-      const at = S.conds.indexOf(g); if (S.conds.includes(v)) S.conds.splice(at, 1); else S.conds[at] = v; if (S.rep[g] != null) { S.rep[v] = S.rep[g]; delete S.rep[g]; } renderList(); renderCompare(); });
+      const at = S.conds.indexOf(g); if (S.conds.includes(v)) S.conds.splice(at, 1); else S.conds[at] = v; if (S.rep[g] != null) { S.rep[v] = S.rep[g]; delete S.rep[g]; } if (S.colors && S.colors[g]) { S.colors[v] = S.colors[g]; delete S.colors[g]; } renderList(); renderCompare(); });
     const c = document.createElement('span'); c.className = 'cn'; c.textContent = n + (n === 1 ? ' movie' : ' movies'); d.append(grip, sw, inp, c, ord);
     if (!n) { const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.title = 'Remove this condition'; x.addEventListener('click', () => { S.conds.splice(S.conds.indexOf(g), 1); renderList(); }); d.append(x); }
     d.addEventListener('dragover', ev => { ev.preventDefault(); d.classList.add('over'); }); d.addEventListener('dragleave', () => d.classList.remove('over'));
@@ -1469,7 +1501,7 @@ const unb64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i
 const pack = v => (ArrayBuffer.isView(v) ? { __ta: v.constructor.name, d: b64(new Uint8Array(v.buffer, v.byteOffset, v.byteLength)) } : Array.isArray(v) ? v.map(pack) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, pack(x)])) : typeof v === 'number' && !isFinite(v) ? { __num: String(v) } : v);
 const unpack = v => { if (v && v.__ta) { const C = TA[v.__ta]; if (!C) throw new Error('unknown array type ' + v.__ta); const u = unb64(v.d); return new C(u.buffer, 0, u.byteLength / C.BYTES_PER_ELEMENT); } if (v && v.__num) return Number(v.__num); if (Array.isArray(v)) return v.map(unpack); if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, unpack(x)])); return v; };
 async function sessionBlob() { const ms = doneMovies(), settings = {}; for (const id of SET_IDS) { const e = $(id); settings[id] = e.type === 'checkbox' ? e.checked : e.value; }
-  const o = { format: 'scratchtracker-session', formatVersion: 1, tool: 'scratchtracker', version: TOOL_VERSION, saved: new Date().toISOString(), note: 'Results and settings only. The images are not stored; add the original movies again to see them under the overlay.', settings, style: STYLE, conditions: S.conds.slice(),
+  const o = { format: 'scratchtracker-session', formatVersion: 1, tool: 'scratchtracker', version: TOOL_VERSION, saved: new Date().toISOString(), note: 'Results and settings only. The images are not stored; add the original movies again to see them under the overlay.', settings, style: STYLE, colors: S.colors || null, fig: S.fig ? { order: S.fig.order, on: S.fig.on, brk: S.fig.brk || {}, wt: S.fig.wt || {}, label: S.fig.label, font: S.fig.font, shape: S.fig.shape, touched: !!S.fig.touched } : null, conditions: S.conds.slice(),
     representatives: Object.fromEntries(Object.entries(S.rep).filter(([, i]) => S.movies[i]).map(([g, i]) => [g, S.movies[i].name])),
     movies: ms.map(m => ({ name: m.name, group: m.group, exp: m.exp, um: m.um, dt: m.dt, calSrc: m.calSrc, mode: m.mode, times: m.times, rot: m.rot || 0, cellDiam: m.cellDiam || null, thumb: m.thumb ? pack(m.thumb) : null, labelCh: m.labelCh, nucCh: m.nucCh, sigCh: m.sigCh, sigType: m.sigType, nC: m.nC, meta: m.meta, res: pack(m.res) })) };
   const json = JSON.stringify(o); if (!window.CompressionStream) return new Blob([json], { type: 'application/json' });
@@ -1478,7 +1510,7 @@ async function openSession(file) { if (busy) { setStatus('Wait for the current s
   try { let buf = new Uint8Array(await file.arrayBuffer()); if (buf[0] === 0x1f && buf[1] === 0x8b) { if (!window.DecompressionStream) throw new Error('this browser cannot unpack a compressed session file'); buf = new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }
     const o = JSON.parse(new TextDecoder().decode(buf)); if (!o || o.format !== 'scratchtracker-session' || !Array.isArray(o.movies) || !o.movies.length) throw new Error('this is not a ScratchTracker session file');
     stop(); gapPaths.clear(); for (const id of SET_IDS) { const e = $(id), v = (o.settings || {})[id]; if (!e || v == null) continue; if (e.type === 'checkbox') e.checked = !!v; else e.value = v; }
-    Object.assign(STYLE, o.style || {}); applyStyle(false);
+    Object.assign(STYLE, o.style || {}); applyStyle(false); S.colors = o.colors && typeof o.colors === 'object' ? Object.fromEntries(Object.entries(o.colors).filter(([k, v]) => /^#[0-9a-f]{6}$/i.test(v))) : {}; if (o.fig && Array.isArray(o.fig.order)) S.fig = { order: o.fig.order, on: o.fig.on || {}, brk: o.fig.brk || {}, wt: o.fig.wt || {}, label: o.fig.label || 'A', font: +o.fig.font || 0, shape: +o.fig.shape || 1.5, touched: !!o.fig.touched };
     S.movies = o.movies.map(m => Object.assign({ exp: '', times: null, sigCh: null, sigType: 'intensity', labelCh: null, nucCh: null, nC: 1, calSrc: '' }, m, { files: [], noImages: true, status: 'done', err: '', res: unpack(m.res), thumb: m.thumb ? unpack(m.thumb) : null, M: null }));
     S.conds = (o.conditions || []).slice(); S.rep = {}; for (const m of S.movies) m.M = computeMetrics(m); for (const [g, nm] of Object.entries(o.representatives || {})) { const i = S.movies.findIndex(m => m.name === nm); if (i >= 0) S.rep[g] = i; }
     S.cur = -1; S.n = 0; $('run').disabled = false; await loadMovie(0); renderCompare(); showTab('movie');
@@ -1574,15 +1606,15 @@ function assembleBody(set, opt) {
   let bar = null;
   const add = opt.add || 0, addH = opt.addH || 0; let flexN = 0;
   const P = cardsOk.map((card, idx) => { const first = idx % perRow === 0; let src = card.querySelector('svg'), w, h, body, cut = 0;
-    if (src && card._re) { flexN++; if (add || addH) { const tmp = document.createElement('div'); BOXADD = add; BOXADDH = addH; try { card._re(tmp); } finally { BOXADD = 0; BOXADDH = 0; } src = tmp.querySelector('svg') || src; } }
+    if (src && card._re) { flexN++; if (add || addH || opt.force) { const tmp = document.createElement('div'); BOXADD = add; BOXADDH = addH; try { card._re(tmp); } finally { BOXADD = 0; BOXADDH = 0; } src = tmp.querySelector('svg') || src; } }
     if (src) { const vb = src.viewBox.baseVal, clone = src.cloneNode(true); clone.querySelectorAll(drop).forEach(e => e.remove()); w = vb.width; h = vb.height;
       if (shareY && !first && src.dataset.l) { clone.querySelectorAll('.yax').forEach(e => e.remove()); cut = Math.max(0, +src.dataset.l - 8); }
       body = res(clone.innerHTML); }
     else if (card._heat) { flexN++; const tmp = document.createElement('div'), o = Object.assign({}, card._heat, { print: true, noY: shareY && !first, noBar: shareY }); BOXADD = add; BOXADDH = addH; try { heatChart(tmp, o); } finally { BOXADD = 0; BOXADDH = 0; } const cv = tmp.querySelector('canvas'), kk = +cv.dataset.k || 2; w = cv.width / kk; h = cv.height / kk; body = '<image href="' + cv.toDataURL('image/png') + '" width="' + w + '" height="' + h + '"/>'; if (shareY && tmp._bar) bar = tmp._bar; }
     else { const cv = card.querySelector('canvas'); w = cv.width / 2; h = cv.height / 2; body = '<rect width="' + w + '" height="' + h + '" fill="' + (cs.getPropertyValue('--chart').trim() || '#ffffff') + '"/><image href="' + cv.toDataURL('image/png') + '" width="' + w + '" height="' + h + '"/>'; }
-    return { w, h, body, cut, label: card._tag || card._title, lg: [...card.querySelectorAll('.legend span')].map(sp => ({ name: sp.textContent, color: sp.querySelector('i') ? getComputedStyle(sp.querySelector('i')).backgroundColor : '#000' })) }; });
+    return { w, h, body, cut, img: !!(src && src.classList.contains('fixed')), label: card._tag || card._title, lg: [...card.querySelectorAll('.legend span')].map(sp => ({ name: sp.textContent, color: sp.querySelector('i') ? getComputedStyle(sp.querySelector('i')).backgroundColor : '#000' })) }; });
   // a panel in image coordinates (a velocity field) is scaled to the width of the others
-  const small = P.filter(p => p.w <= 600), W0 = small.length ? Math.max(...small.map(p => p.w)) : 440; for (const p of P) { p.s = p.w > 600 ? W0 / p.w : 1; p.dw = p.w * p.s - p.cut; p.dh = p.h * p.s; }
+  const small = P.filter(p => !p.img), W0 = small.length ? Math.max(...small.map(p => p.w)) : 440; for (const p of P) { p.s = p.img ? W0 / p.w : 1; p.dw = p.w * p.s - p.cut; p.dh = p.h * p.s; }
   const key = lg => JSON.stringify(lg), ref = opt.refLegend ? key(opt.refLegend) : null, shared = !ref && STYLE.legend && P[0].lg.length > 0 && P.every(p => key(p.lg) === key(P[0].lg));
   const flow = (lg, x0, width, y0) => { let x = x0, y = y0, s = ''; for (const g of lg) { const nm = g.name.length > 40 ? g.name.slice(0, 39) + '…' : g.name, w = 15 + tw(nm) + f * 1.3; if (x > x0 && x + w > x0 + width) { x = x0; y += lh; } s += '<rect x="' + x + '" y="' + y + '" width="10" height="10" rx="2" fill="' + g.color + '"/><text x="' + (x + 15) + '" y="' + (y + 9) + '">' + xmlEsc(nm) + '</text>'; x += w; } return { s, h: lg.length ? y - y0 + lh : 0 }; };
   const rowsP = []; for (let i = 0; i < P.length; i += perRow) rowsP.push(P.slice(i, i + perRow));
@@ -1597,46 +1629,94 @@ function assembleBody(set, opt) {
 function wrapSVG(W, H, body) { return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ' + Math.ceil(W) + ' ' + Math.ceil(H) + '" width="' + Math.ceil(W) * 2 + '" height="' + Math.ceil(H) * 2 + '" font-family="Arial" font-size="' + STYLE.font + '" fill="#333333"><rect width="100%" height="100%" fill="#ffffff"/>' + body + '</svg>'; }
 function assembleSVG(set) { const b = assembleBody(set); if (!b) return null; const pad = 10, t = STYLE.title ? 24 : 0;
   return wrapSVG(b.W + 2 * pad, b.H + 2 * pad + t, (STYLE.title ? '<text x="' + pad + '" y="20" font-size="' + (STYLE.font + 2.5) + '" font-weight="700" fill="#111111">' + xmlEsc(set.name) + '</text>' : '') + '<g transform="translate(' + pad + ' ' + (pad + t) + ')">' + b.body + '</g>'); }
-// The panels a summary figure can hold, in the order they are lettered: the stills, single charts, and every assembled set of the comparison.
-const SUM_DEFAULT = ['Stills per condition', 'Wound closure', 'Wound-directed velocity by distance range', 'Wound-directed velocity by distance and time'];
-function summaryChoices() { const cards = [...$('cmpCharts').querySelectorAll('.chart')], out = [];
+/* ---------- figure view: choose, order and preview the panels of one lettered figure ---------- */
+const FIG_DEFAULT = ['Stills per condition', 'Wound closure', 'Wound-directed velocity by distance and time', 'Wound-directed velocity by distance range'];
+const FIG_LABELS = { 'A': i => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[i], 'a': i => 'abcdefghijklmnopqrstuvwxyz'[i], 'A.': i => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[i] + '.', 'a.': i => 'abcdefghijklmnopqrstuvwxyz'[i] + '.', '(A)': i => '(' + 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[i] + ')', '(a)': i => '(' + 'abcdefghijklmnopqrstuvwxyz'[i] + ')', 'a)': i => 'abcdefghijklmnopqrstuvwxyz'[i] + ')', 'none': () => '' };
+function figChoices() { const cards = [...$('cmpCharts').querySelectorAll('.chart')], out = [];
   if (doneMovies().some(m => !m.noImages)) out.push({ name: 'Stills per condition', stills: true });
   const first = cards[0], cl = cards.find(c => c._title === 'Wound closure');
   if (first && first !== cl && first.querySelector('svg')) out.push({ name: 'Selected measure', cards: [first], cols: 1 });
   if (cl) out.push({ name: 'Wound closure', cards: [cl], cols: 1 });
   for (const s of ASM) out.push(s); return out; }
-function renderSumPick() { const host = $('sumPick'); if (!host) return; const ch = summaryChoices(), names = ch.map(c => c.name); if (!S.sumPick) S.sumPick = SUM_DEFAULT.slice();
-  host.textContent = ''; for (const c of ch) { const lab = document.createElement('label'), cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = S.sumPick.includes(c.name); cb.addEventListener('change', () => { S.sumPick = S.sumPick.filter(n => n !== c.name); if (cb.checked) S.sumPick.push(c.name); renderSumNote(); }); lab.append(cb, c.name + (c.cards && c.cards.length > 1 ? ' (' + c.cards.length + ')' : '')); host.append(lab); }
-  renderSumNote(); }
-function renderSumNote() { const n = summaryChoices().filter(c => S.sumPick.includes(c.name)).length, el = $('sumNote'); if (el) el.textContent = n ? n + (n === 1 ? ' panel' : ' panels') + ', lettered A to ' + 'ABCDEFGHIJKLMNOP'[Math.min(15, n - 1)] + ' in the order listed. The layout adjusts to the number chosen.' : 'Choose at least one panel.'; }
-// One lettered figure from the chosen panels. Blocks keep their natural size, so text is the same size throughout; they are packed into rows of
-// about equal width, and the stills take the room that is left in their row.
-async function summaryFigure(note) { const f = STYLE.font, pad = 12, gap = 26, LW = Math.round(f * 1.9), letter = (ch, x, y) => '<text x="' + x + '" y="' + (y + f + 5) + '" font-size="' + (f + 6) + '" font-weight="700" fill="#111111">' + ch + '</text>';
-  const picks = summaryChoices().filter(c => S.sumPick.includes(c.name)); if (!picks.length) throw new Error('choose at least one panel for the summary figure');
-  let ref = null; const blocks = [];
-  for (const c of picks) { if (c.stills) { let cv = null; try { cv = await panelFigure('panelC', note || (() => {})); } catch (e) { cv = null; } if (cv) blocks.push({ stills: cv, aspect: cv.width / cv.height, W: 0, H: 0 }); continue; }
-    const o2 = ref ? { refLegend: ref } : {}, b = assembleBody(c, o2); if (!b) continue; if (!ref && b.legend && b.legend.length) ref = b.legend; b.set = c; b.opt = o2; blocks.push(b); }
-  if (!blocks.length) throw new Error('none of the chosen panels could be drawn');
-  { const hs = blocks.filter(b => !b.stills).map(b => b.H), href = hs.length ? Math.min(380, Math.max(...hs)) : 340; for (const b of blocks) if (b.stills) { b.W = Math.max(440, Math.min(1100, href * b.aspect)); b.H = b.W / b.aspect; } } // the stills are drawn about as tall as the charts beside them
-  // rows: every width that some run of consecutive blocks would fill is tried, and the one that leaves least empty room at a shape near 3:2 is kept
-  const bw = b => b.W + LW, pack = Wt => { const rows = [[]]; let rw = 0; for (const b of blocks) { if (rows[rows.length - 1].length && rw + gap + bw(b) > Wt + 0.5) { rows.push([]); rw = 0; } rows[rows.length - 1].push(b); rw += (rw ? gap : 0) + bw(b); } return rows; };
-  const cands = new Set(); for (let i = 0; i < blocks.length; i++) { let w = 0; for (let j = i; j < blocks.length; j++) { w += (j > i ? gap : 0) + bw(blocks[j]); cands.add(Math.round(w)); } }
-  const wMin = Math.max(...blocks.map(bw)); let best = null;
-  for (const Wt of cands) { if (Wt < wMin - 0.5) continue; const rows = pack(Wt); let H = 0, used = 0, Wmax = 0;
-    for (const r of rows) { let rh = 0, rwid = 0; for (const b of r) { used += bw(b) * b.H; rh = Math.max(rh, b.H); rwid += (rwid ? gap : 0) + bw(b); } H += rh + gap; Wmax = Math.max(Wmax, rwid); }
-    const cost = (1 - used / (Wmax * H)) + 0.35 * Math.abs(Math.log(Wmax / H / 1.5)); if (!best || cost < best.cost) best = { cost, Wt, rows }; }
-  const Wt = best.Wt, rows = best.rows;
-  // fill the rows: stills take the height of the charts beside them, then every row is widened to the figure's width by redrawing its charts
-  // with wider plots, and shorter charts are redrawn taller to the height of the row (text keeps its size); a row of stills alone is enlarged instead
-  const rowW = r => r.reduce((a, b) => a + b.W + LW, 0) + (r.length - 1) * gap;
-  for (const r of rows) { const st = r.find(b => b.stills), others = r.filter(b => !b.stills); if (st && others.length) { st.H = Math.max(...others.map(b => b.H)); st.W = st.H * st.aspect; } }
-  const Wfull = Math.max(...rows.map(rowW));
-  for (const r of rows) { const slack = Math.max(0, Wfull - rowW(r)), nF = r.reduce((a, b) => a + (b.flexN || 0), 0), st = r.find(b => b.stills), rowH = Math.max(...r.map(b => b.H)), add = nF && slack >= 2 ? Math.min(slack / nF, 420) : 0;
-    r.forEach((b, i) => { if (!b.flexN) return; const addH = rowH - b.H > 2 ? rowH - b.H : 0; if (!add && !addH) return; const nb2 = assembleBody(b.set, Object.assign({}, b.opt, { add, addH })); if (nb2) { nb2.set = b.set; nb2.opt = b.opt; r[i] = nb2; } });
-    if (!nF && st && slack >= 2) { st.W += slack; st.H = st.W / st.aspect; } }
-  const W = Math.max(...rows.map(r => r.reduce((a, b) => a + b.W + LW, 0) + (r.length - 1) * gap)); let y = pad, out = '', li = 0;
-  for (const row of rows) { let x = pad, h = 0; for (const b of row) { out += letter('ABCDEFGHIJKLMNOP'[li++] || '', x, y) + (b.stills ? '<image href="' + b.stills.toDataURL('image/jpeg', 0.92) + '" x="' + (x + LW) + '" y="' + y + '" width="' + b.W + '" height="' + b.H + '"/>' : '<g transform="translate(' + (x + LW) + ' ' + y + ')">' + b.body + '</g>'); x += LW + b.W + gap; h = Math.max(h, b.H); } y += h + gap; }
-  return { svg: wrapSVG(W + 2 * pad, y - gap + pad, out), panels: li }; }
+// Keeps the saved order and choices in step with the panels the comparison currently offers.
+function figSync() { if (!S.fig) S.fig = { order: [], on: {}, brk: {}, wt: {}, label: 'A', font: 0, shape: 1.5, touched: false }; if (!S.fig.brk) S.fig.brk = {}; if (!S.fig.wt) S.fig.wt = {}; const F = S.fig, names = figChoices().map(c => c.name);
+  for (const n of names) if (!F.order.includes(n)) { F.order.push(n); if (!(n in F.on)) F.on[n] = FIG_DEFAULT.includes(n); }
+  if (!F.touched) { const rank = n => (FIG_DEFAULT.includes(n) ? FIG_DEFAULT.indexOf(n) : 99); F.order = F.order.map((n, i) => [n, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(a => a[0]); }
+  return F.order.filter(n => names.includes(n)); }
+function figMove(name, before) { const F = S.fig; F.touched = true; const o = F.order.filter(n => n !== name), i = before ? o.indexOf(before) : -1; if (i < 0) o.push(name); else o.splice(i, 0, name); F.order = o; }
+let FIG_STILL = { key: '', url: '', aspect: 1 };
+async function figStills(note) { const key = JSON.stringify([groupOrder(), S.rep, ['pN', 'pTimes', 'pOutline', 'pTracks', 'pThin', 'pTail', 'pSpan', 'pClosed', 'pBar'].map(id => { const e = $(id); return e ? (e.type === 'checkbox' ? e.checked : e.value) : ''; }), S.movies.map(m => [m.name, m.group, m.status, m.umpx, m.dtmin]), $('umpx').value, $('dtmin').value]);
+  if (FIG_STILL.key === key && FIG_STILL.url) return FIG_STILL; const cv = await panelFigure('panelC', note || (() => {})); FIG_STILL = { key, url: cv.toDataURL('image/jpeg', 0.92), aspect: cv.width / cv.height }; return FIG_STILL; }
+// One lettered figure from the chosen panels, in the chosen order. Blocks keep one text size. They are packed into rows, every row is widened to the
+// figure's width by redrawing its charts with wider plots, and shorter charts are redrawn to the height of their row.
+async function buildFigure(note) { const F = S.fig || (figSync(), S.fig), names = figSync().filter(n => F.on[n]), all = figChoices(), keepFont = STYLE.font; if (!names.length) throw new Error('choose at least one panel for the figure');
+  if (F.font) STYLE.font = F.font;
+  try { const f = STYLE.font, pad = 12, gap = 26, lab = FIG_LABELS[F.label] || FIG_LABELS.A, LW = F.label === 'none' ? 0 : Math.round(f * (lab(0).length > 1 ? 2.6 : 1.9));
+    const letter = (ch, x, y) => ch ? '<text x="' + x + '" y="' + (y + f + 5) + '" font-size="' + (f + 6) + '" font-weight="700" fill="#111111">' + xmlEsc(ch) + '</text>' : '';
+    let ref = null; const blocks = [];
+    for (const n of names) { const c = all.find(x => x.name === n); if (!c) continue;
+      if (c.stills) { let st = null; try { st = await figStills(note); } catch (e) { st = null; } if (st) blocks.push({ name: n, stills: st, aspect: st.aspect, W: 0, H: 0 }); continue; }
+      const o2 = Object.assign({ force: true }, ref ? { refLegend: ref } : {}), b = assembleBody(c, o2); if (!b) continue; if (!ref && b.legend && b.legend.length) ref = b.legend; b.set = c; b.opt = o2; b.name = n; blocks.push(b); }
+    if (!blocks.length) throw new Error('none of the chosen panels could be drawn');
+    { const hs = blocks.filter(b => !b.stills).map(b => b.H), href = hs.length ? Math.min(380, Math.max(...hs)) : 340; for (const b of blocks) if (b.stills) { b.W = Math.max(440, Math.min(1100, href * b.aspect)); b.H = b.W / b.aspect; } }
+    // rows: every width that some run of consecutive blocks would fill is tried, and the one that leaves least empty room at the chosen shape is kept
+    const bw = b => b.W + LW, pack = Wt => { const rows = [[]]; let rw = 0; for (const b of blocks) { if (rows[rows.length - 1].length && (F.brk[b.name] || rw + gap + bw(b) > Wt + 0.5)) { rows.push([]); rw = 0; } rows[rows.length - 1].push(b); rw += (rw ? gap : 0) + bw(b); } return rows; };
+    const cands = new Set(); for (let i = 0; i < blocks.length; i++) { let w = 0; for (let j = i; j < blocks.length; j++) { if (j > i && F.brk[blocks[j].name]) break; w += (j > i ? gap : 0) + bw(blocks[j]); cands.add(Math.round(w)); } }
+    const wMin = Math.max(...blocks.map(bw)), shape = F.shape || 1.5; let best = null;
+    for (const Wt of cands) { if (Wt < wMin - 0.5) continue; const rows = pack(Wt); let H = 0, used = 0, Wmax = 0;
+      for (const r of rows) { let rh = 0, rwid = 0; for (const b of r) { used += bw(b) * b.H; rh = Math.max(rh, b.H); rwid += (rwid ? gap : 0) + bw(b); } H += rh + gap; Wmax = Math.max(Wmax, rwid); }
+      const cost = 0.5 * (1 - used / (Wmax * H)) + Math.abs(Math.log(Wmax / H / shape)); if (!best || cost < best.cost) best = { cost, rows }; }
+    const rows = best.rows, rowW = r => r.reduce((a, b) => a + b.W + LW, 0) + (r.length - 1) * gap;
+    const wOf = b => Math.max(0.5, Math.min(4, +F.wt[b.name] || 1)), p0 = (() => { const q2 = box(250, 52, 14, 10, 38); return q2.Wd - q2.L - q2.Rm; })();
+    for (const r of rows) { const st = r.find(b => b.stills), others = r.filter(b => !b.stills); if (st && others.length) { st.H = Math.max(...others.map(b => b.H)); st.W = st.H * st.aspect; } }
+    const Wfull = Math.max(...rows.map(rowW));
+    // each row is set to the figure's width: panels that can be redrawn (charts, and the stills, which scale) share the room in proportion to their
+    // natural width times the width chosen for them; panels with fixed proportions (polar plots, velocity fields) keep their size
+    for (let k = 0; k < rows.length; k++) { const r = rows[k], flex = r.filter(b => b.flexN || b.stills); if (!flex.length) continue;
+      const fixedW = r.filter(b => !flex.includes(b)).reduce((a, b) => a + b.W, 0), avail = Wfull - fixedW - r.length * LW - (r.length - 1) * gap, sum = flex.reduce((a, b) => a + b.W * wOf(b), 0);
+      const tgt = new Map(flex.map(b => [b, Math.max(b.stills ? 200 : b.W - 0.55 * p0 * b.flexN, avail * b.W * wOf(b) / sum)]));
+      for (const b of r) if (b.stills) { b.W = tgt.get(b); b.H = b.W / b.aspect; }
+      const rowH = Math.max(...r.map(b => b.H));
+      r.forEach((b, i) => { if (!b.flexN) return; const add = (tgt.get(b) - b.W) / b.flexN, addH = rowH - b.H > 2 ? rowH - b.H : 0; if (Math.abs(add) < 1 && !addH) return; const nb2 = assembleBody(b.set, Object.assign({}, b.opt, { add, addH })); if (nb2) { nb2.set = b.set; nb2.opt = b.opt; nb2.name = b.name; r[i] = nb2; } }); }
+    const W = Math.max(...rows.map(rowW)) + 2 * pad; let y = pad, out = '', li = 0; const rects = [];
+    for (const row of rows) { let x = pad, h = Math.max(...row.map(b => b.H)); for (const b of row) { out += letter(lab(li++) || '', x, y) + (b.stills ? '<image href="' + b.stills.url + '" x="' + (x + LW) + '" y="' + y + '" width="' + b.W + '" height="' + b.H + '"/>' : '<g transform="translate(' + (x + LW) + ' ' + y + ')">' + b.body + '</g>'); rects.push({ name: b.name, x, y, w: b.W + LW, h }); x += LW + b.W + gap; } y += h + gap; }
+    const H = y - gap + pad; return { svg: wrapSVG(W, H, out), rects, W: Math.ceil(W), H: Math.ceil(H), panels: li };
+  } finally { STYLE.font = keepFont; } }
+// The Figure view: the list of panels on the left, a live preview on the right. Panels are reordered by dragging in either place.
+let figBusy = false, figAgain = false;
+async function renderFigure() { const pane = $('pane-figure'); if (!pane || pane.hidden) return; if (figBusy) { figAgain = true; return; } figBusy = true;
+  try { const order = figSync(), F = S.fig, list = $('figList'), prev = $('figPrev'), msg = $('figMsg'); list.textContent = '';
+    const ready = doneMovies().length > 0 && order.length > 0; $('figPNG').disabled = $('figSVG').disabled = !ready;
+    if (!ready) { prev.textContent = ''; msg.textContent = 'Track at least two movies in two conditions to build a figure. The panels come from the Comparison view.'; return; }
+    order.forEach((n, i) => { const c = figChoices().find(x => x.name === n), row = document.createElement('div'); row.className = 'figrow' + (F.on[n] ? ' on' : ''); row.draggable = true; row.dataset.name = n;
+      const grip = document.createElement('span'); grip.className = 'grip'; grip.textContent = '⋮⋮'; grip.setAttribute('aria-hidden', 'true');
+      const lab = document.createElement('label'), cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!F.on[n]; cb.addEventListener('change', () => { F.on[n] = cb.checked; renderFigure(); }); lab.append(cb, n + (c.cards && c.cards.length > 1 ? ' (' + c.cards.length + ')' : ''));
+      const mk = (t, tip, d) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ord'; b.textContent = t; b.title = tip; b.setAttribute('aria-label', tip + ': ' + n); b.disabled = i + d < 0 || i + d >= order.length; b.addEventListener('click', () => { const o = order.slice(); o.splice(i, 1); o.splice(i + d, 0, n); F.order = o.concat(F.order.filter(x => !o.includes(x))); F.touched = true; renderFigure(); }); return b; };
+      row.append(grip, lab, mk('↑', 'Move earlier', -1), mk('↓', 'Move later', 1));
+      if (F.on[n]) { const ex = document.createElement('div'); ex.className = 'figex'; const bl = document.createElement('label'), bc = document.createElement('input'); bc.type = 'checkbox'; bc.checked = !!F.brk[n]; bc.addEventListener('change', () => { F.brk[n] = bc.checked; renderFigure(); }); bl.append(bc, 'Start a new row'); bl.title = 'Begin a new row of the figure with this panel';
+        const wl = document.createElement('label'), ws = document.createElement('select'); for (const [v, t] of [[0.6, 'narrow'], [1, 'normal'], [1.5, 'wide'], [2, 'wider'], [3, 'widest']]) { const o = document.createElement('option'); o.value = v; o.textContent = t; ws.append(o); } ws.value = String(F.wt[n] || 1); ws.addEventListener('change', () => { F.wt[n] = +ws.value; renderFigure(); }); wl.append('Width ', ws); wl.title = 'Share of its row that this panel takes';
+        ex.append(bl, wl); row.append(ex); }
+      row.addEventListener('dragstart', ev => { ev.dataTransfer.setData('text/x-fig', n); ev.dataTransfer.effectAllowed = 'move'; });
+      row.addEventListener('dragover', ev => { ev.preventDefault(); row.classList.add('over'); }); row.addEventListener('dragleave', () => row.classList.remove('over'));
+      row.addEventListener('drop', ev => { ev.preventDefault(); row.classList.remove('over'); const src = ev.dataTransfer.getData('text/x-fig'); if (src && src !== n) { figMove(src, n); renderFigure(); } });
+      list.append(row); });
+    $('figLabel').value = F.label; $('figFont').value = F.font || ''; $('figFont').placeholder = String(STYLE.font); $('figShape').value = String(F.shape);
+    if (!order.some(n => F.on[n])) { prev.textContent = ''; msg.textContent = 'Check at least one panel.'; return; }
+    msg.textContent = 'Drawing…'; const fg = await buildFigure(m => { msg.textContent = m; });
+    prev.innerHTML = fg.svg.replace(/ width="\d+" height="\d+"/, ''); const sv2 = prev.querySelector('svg'); sv2.style.width = '100%'; sv2.style.height = 'auto'; sv2.style.display = 'block';
+    for (const r of fg.rects) { const d = document.createElement('div'); d.className = 'fighit'; d.draggable = true; d.title = r.name + ' (drag onto another panel to move it there)'; d.style.left = r.x / fg.W * 100 + '%'; d.style.top = r.y / fg.H * 100 + '%'; d.style.width = r.w / fg.W * 100 + '%'; d.style.height = r.h / fg.H * 100 + '%';
+      d.addEventListener('dragstart', ev => { ev.dataTransfer.setData('text/x-fig', r.name); ev.dataTransfer.effectAllowed = 'move'; }); d.addEventListener('dragover', ev => { ev.preventDefault(); d.classList.add('over'); }); d.addEventListener('dragleave', () => d.classList.remove('over'));
+      d.addEventListener('drop', ev => { ev.preventDefault(); d.classList.remove('over'); const src = ev.dataTransfer.getData('text/x-fig'); if (src && src !== r.name) { const o = S.fig.order, forward = o.indexOf(src) < o.indexOf(r.name); if (forward) { const nx = o[o.indexOf(r.name) + 1]; figMove(src, nx === src ? o[o.indexOf(r.name) + 2] : nx); } else figMove(src, r.name); renderFigure(); } });
+      prev.append(d); }
+    msg.textContent = fg.panels + (fg.panels === 1 ? ' panel' : ' panels') + ', ' + fg.W + ' by ' + fg.H + ' units (' + (fg.W / fg.H).toFixed(2) + ' to 1). Exported PNG is 3 times this size in pixels.';
+  } catch (e) { $('figMsg').textContent = 'Could not draw the figure: ' + (e && e.message || e); }
+  finally { figBusy = false; if (figAgain) { figAgain = false; renderFigure(); } } }
+function figInit() { $('figLabel').addEventListener('change', ev => { S.fig.label = ev.target.value; renderFigure(); });
+  $('figFont').addEventListener('change', ev => { const v = +ev.target.value; S.fig.font = v >= 6 && v <= 24 ? v : 0; renderFigure(); });
+  $('figShape').addEventListener('input', ev => { S.fig.shape = +ev.target.value || 1.5; renderFigure(); });
+  $('figReset').addEventListener('click', () => { S.fig = null; figSync(); renderFigure(); });
+  const save = kind => async () => { const st = $('expStatus'); try { st.classList.remove('err'); st.textContent = 'Building the figure…'; const fg = await buildFigure(m => { st.textContent = m; }); await saveOut(kind === 'svg' ? fg.svg : await rasterSVG(fg.svg, 3), 'figure.' + kind); } catch (e) { st.classList.add('err'); st.textContent = 'Could not export: ' + (e && e.message || e); } };
+  $('figPNG').addEventListener('click', save('png')); $('figSVG').addEventListener('click', save('svg')); }
 async function rasterSVG(svg, k) { const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })), img = new Image();
   try { await new Promise((r, j) => { img.onload = r; img.onerror = () => j(new Error('the figure could not be drawn')); img.src = url; });
     const m = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg), c = document.createElement('canvas'); c.width = Math.round(m[1] * k); c.height = Math.round(m[2] * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
@@ -1707,8 +1787,10 @@ $('cmpCurves').addEventListener('change', renderCompare);
 function showTab(t) {
   document.querySelectorAll('[data-tab]').forEach(b => { const on = b.dataset.tab === t; b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
   document.querySelectorAll('.pane').forEach(p => { p.hidden = p.id !== 'pane-' + t; }); document.querySelectorAll('.pane-extra').forEach(p => { p.hidden = p.dataset.with !== t; });
-  if (t === 'movie' && S.n) draw();
+  if (t === 'movie' && S.n) draw(); if (t === 'figure') renderFigure();
 }
+figInit(); $('toFigure').addEventListener('click', () => showTab('figure'));
+$('colReset').addEventListener('click', () => { S.colors = {}; renderList(); if (S.res && S.M) renderCurrent(); renderCompare(); });
 document.querySelectorAll('[data-tab]').forEach((b, i, all) => { b.addEventListener('click', () => showTab(b.dataset.tab));
   b.addEventListener('keydown', ev => { const d = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0; if (!d) return; const n = all[(i + d + all.length) % all.length]; n.focus(); showTab(n.dataset.tab); }); });
 (() => { const order = ['system', 'light', 'dark'], root = document.documentElement, btn = $('theme'); let cur = 'system';

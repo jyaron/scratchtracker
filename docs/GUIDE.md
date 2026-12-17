@@ -9,9 +9,9 @@ rules behind them are in [METHODS.md](METHODS.md).
 - **Offline:** download `scratchtracker.html` and double-click it.
 
 Both run entirely in the browser. Movies are not uploaded. A current version of Chrome or Edge is recommended;
-Firefox and Safari work with the limits listed under [Troubleshooting](#10-troubleshooting).
+Firefox and Safari work with the limits listed under [Troubleshooting](#12-troubleshooting).
 
-The bar at the top has four views: **Movie**, **Comparison**, **Export** and **About and references**. The panel
+The bar at the top has five views: **Movie**, **Comparison**, **Export**, **Figure** and **About and references**. The panel
 on the left holds the movies, the conditions, the calibration and the analysis settings.
 
 ## 2. Load movies
@@ -51,6 +51,9 @@ Conditions are a named list above the movies.
    pick a condition for all of them; or drag movies onto a condition.
 3. Put the conditions in the order you want. Use the arrows on each row or drag its handle. This order is used in
    every chart, table, figure panel and Prism file, and the first condition takes the first color.
+4. To change a color, click the color beside the condition and pick another, for example to match the color
+   scheme of a paper. The choice applies to every chart, figure and export. **Reset colors** returns to the
+   defaults.
 
 Renaming a condition renames it for every movie in it. New movies start in a condition guessed from the file name.
 
@@ -143,13 +146,7 @@ The **Export** view lists every other file with its format and a Save button:
   statement before it goes into a manuscript.
 - **All figures:** every chart as one ZIP.
 - **Assembled comparison figures:** every assembled figure as one ZIP.
-- **Summary figure:** one lettered figure for a manuscript or a slide, built from the panels you check: the
-  stills of a representative movie per condition, the selected measure, wound closure, and any of the assembled
-  sets. Panels are lettered in the order listed and keep one text size. The layout adjusts to the number chosen, and
-  charts are redrawn wider or taller where needed so that every row fills the figure.
-  By default the figure holds the stills, wound closure, the maps of wound-directed velocity and its three
-  distance ranges. It follows the chart style and the figure-panel options, and the stills need the images to be
-  loaded. The SVG opens in Illustrator or Inkscape with every chart panel editable.
+- **Summary figure:** the lettered figure arranged in the Figure view (section 10).
 - **Overlay movie:** MP4 at Standard or High quality, or GIF for slide software, with an optional time stamp and
   scale bar.
 - **Figure panels:** the wound at evenly spaced times as a row of stills, for one movie or with one row per
@@ -158,7 +155,28 @@ The **Export** view lists every other file with its format and a Save button:
 - **Session file:** results, conditions, calibration and settings in one file, without the images.
   **Open a saved session** restores it. Adding the original movies afterward rejoins them by name.
 
-## 10. Special cases
+## 10. The Figure view
+
+The **Figure** view builds one lettered figure from the comparison, for a manuscript or a slide, with a live
+preview.
+
+1. Check the panels to include: the stills of a representative movie per condition, the selected measure, wound
+   closure, and any of the assembled sets.
+2. Put them in order. Drag a row in the list, use its arrows, or drag a panel in the preview onto another panel.
+   Letters follow the order.
+3. For finer control, each checked panel has **Start a new row**, which begins a row of the figure with that
+   panel, and a **Width** from narrow to widest, which sets the share of its row that the panel takes.
+4. Set the **Panel labels** (A, a, A., a., (A), (a), a), or none), the **Text size** of the figure, and its
+   **Shape** from tall to wide. The preview is redrawn after every change.
+5. Save the figure as PNG, or as SVG to edit the panels in Illustrator or Inkscape.
+
+Panels keep one text size. Rows fill the width of the figure: charts are redrawn with wider plots where a row
+falls short, and shorter charts are redrawn to the height of their row. Line weight, gridlines, axis lines, chart
+shape and healing-phase markers follow the chart style of the Comparison view, and the stills follow the
+figure-panel options of the Export view and need the images to be loaded. The choices are saved in the session
+file.
+
+## 11. Special cases
 
 - **Nuclear channel.** In a two-channel TIFF, set the nuclear channel in the movie's options. Nuclei are tracked
   with guidance from the texture motion, and agreement between the two is reported.
@@ -169,7 +187,7 @@ The **Export** view lists every other file with its format and a Save button:
 - **Static photo series.** A few photos per well, named with their time, are outlined one by one. Width-based
   measures stay valid when the field of view moves between photos.
 
-## 11. Troubleshooting
+## 12. Troubleshooting
 
 | Problem | What to do |
 |---|---|

@@ -13,13 +13,13 @@ maps of one measure for every condition. Panels are placed side by side on their
 label, and with one legend when all panels have the same one. Panels that show the same measure share a single
 vertical axis, and maps share one color bar. The Export view saves every set as one ZIP.
 
-## Summary figure
+## The Figure view
 
-The Export view also builds one lettered figure from the panels you check: the stills of a representative movie
-per condition, the selected measure, wound closure, and any of the assembled sets. Panels are lettered in the
-order listed, the layout adjusts to the number chosen, and charts are redrawn wider or taller so that every row
-fills the figure. Set the chart style first; the square shape suits it.
-Save it as SVG to edit the panels afterward.
+The Figure view builds one lettered figure with a live preview. Check the panels to include, and drag them into
+order in the list or directly in the preview. Set the panel labels (A, a, A., a., (A), (a), a), or none), the
+text size and the shape of the figure from tall to wide. Each checked panel can also start a new row and take a
+larger or smaller share of its row. Rows fill the width of the figure and panels keep one
+text size. Save it as PNG, or as SVG to edit the panels afterward.
 
 ## Chart style
 

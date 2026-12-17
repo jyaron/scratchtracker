@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.24.0
+
+- Condition colors can be chosen: click the color beside a condition to pick another, for example to match the
+  color scheme of a paper. The choice applies to every chart, figure and export, follows the condition when it is
+  renamed, and is saved in the session file. "Reset colors" returns to the defaults.
+- Figure view: each checked panel has "Start a new row", to set the row breaks by hand, and a width (narrow to
+  widest), which sets the share of its row that the panel takes.
+
+## 0.23.0
+
+- Figure view: a new tab with the list of panels beside a live preview of the lettered figure. Panels are checked
+  on and off and dragged into order, in the list or directly in the preview, and the layout is redrawn at once.
+- Options for the panel labels (A, a, A., a., (A), (a), a), or none), the text size of the figure, and its shape
+  from tall to wide. The choices are saved in the session file.
+- A chart widened to fill its row is no longer drawn at a reduced size.
+
 ## 0.22.0
 
 - Summary figure: rows fill the width of the figure. Charts in a row that falls short are redrawn with wider
