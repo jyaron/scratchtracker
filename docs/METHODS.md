@@ -50,7 +50,12 @@ motion of the cell sheet, as registration of the whole image does (Milde et al. 
 Points fixed to the substrate share one displacement, so the spread of the reference displacements in a step
 is a test of the reference itself. A step is given no estimate when the median absolute deviation of its
 reference displacements exceeds 0.75 pixels and a tenth of the shift, which happens in a clean wound where
-little but image noise is left to track. A frame step with fewer than 15 reference points, or with points that fail this test, is left uncorrected and flagged in the summary, the
+little but image noise is left to track. A frame step with fewer than 15 reference points, or with points that fail this test, has no substrate
+estimate. Two rules then apply. If the whole field shifts by more than 8 pixels in that step, and by more than
+four times its usual shift, the step is a stage jump and the whole-field median is removed. Otherwise, in a
+wound that spans the field, the median displacement of the cell sheets along the wound is removed in that
+direction only: a wound closes across its axis, so net motion along it is attributed to the stage. The
+component across the wound is not corrected. A step that neither rule covers is left uncorrected. A stage jump is marked whichever estimate removes it, and the step is left out of the curves and maps over time. Every case is flagged in the summary, the
 quality-control panel, the per-frame table and the methods paragraph. Correcting such steps with the median
 motion of the whole field is available as an option. It is off by default because, on a closing wound, the two
 sheets move toward each other and the whole-field median is not the stage motion.

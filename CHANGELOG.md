@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.30.1
+
+- The along-wound drift rule now applies to wide wounds. A wound that covers most of the field comes near all
+  four borders, and the test for its axis then returned no answer, which left those steps uncorrected. The axis
+  is now the direction that the zone covers more fully.
+
+## 0.30.0
+
+This version changes results for movies with frame steps that have no usable substrate reference.
+
+- Drift along the wound: in a wound that spans the field, a step without a usable substrate reference is
+  corrected along the wound only, with the median motion of the cell sheets in that direction. A wound closes
+  across its axis, so net motion of the sheets along it is taken as the stage. The component across the wound
+  stays uncorrected. Before, such a step was left uncorrected in both directions.
+- Stage jumps: a step without a usable reference in which the whole field shifts by more than 8 pixels, and by
+  more than four times its usual shift, is corrected with the whole-field median. This removes the jump that
+  some microscopes make after the first image of a run.
+- A stage jump is marked whatever corrects it, and that step is left out of the curves and maps over time,
+  because a jump comes with a change of focus that no shift removes. Track-level values still include it.
+- Both rules are reported per movie in the drift row, the quality-control list and the methods paragraph, and
+  both can be switched off from the command line (`driftAxis: false`, `jumpPx: 0`).
+
 ## 0.29.0
 
 This version changes results for movies in which the points tracked inside the cell-free zone are not fixed to

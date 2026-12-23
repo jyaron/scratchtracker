@@ -396,7 +396,7 @@ function flatField(g, W, H) {
 
 /* ---------- main tracking loop ---------- */
 function runTracking(frames, W, H, params, progress, nucFrames, sigFrames) {
-  const P = Object.assign({ nucDiam: 12, nucSens: 4, nucGuide: true, spacing: 18, win: 21, quality: 0.02, fbTol: 1.5, bridge: 2, maxDisp: 25, drift: 'auto', driftFallback: false, refSpread: 0.75, refRel: 0.1, gapSens: 1.0, findGap: true, gapShrink: true, flatField: true, maxCells: 8000, maxRef: 400 }, params);
+  const P = Object.assign({ nucDiam: 12, nucSens: 4, nucGuide: true, spacing: 18, win: 21, quality: 0.02, fbTol: 1.5, bridge: 2, maxDisp: 25, drift: 'auto', driftFallback: false, refSpread: 0.75, refRel: 0.1, driftAxis: true, jumpPx: 8, gapSens: 1.0, findGap: true, gapShrink: true, flatField: true, maxCells: 8000, maxRef: 400 }, params);
   const r0 = Math.max(3, (P.win - 1) >> 1), r1 = Math.round(r0 * 1.7), T = frames.length;
   let levels = 1; while (levels < 5 && Math.min(W, H) / (1 << levels) >= 48) levels++;
   const noGap = { has: false, frac: 0, mw: Math.floor(W / MQ), mh: Math.floor(H / MQ), eta: 0, contrast: 1 };
@@ -418,7 +418,9 @@ function runTracking(frames, W, H, params, progress, nucFrames, sigFrames) {
   const FF = f => P.flatField ? flatField(f, W, H) : f;
   let pyrA = buildPyr(FF(frames[0]), W, H, levels), gap = gapOf(pyrA, 0);
   const mw = noGap.mw, mh = noGap.mh, masks = new Uint8Array(mw * mh * T), gapFrac = new Float32Array(T), hasGap = new Uint8Array(T);
-  const drift = new Float32Array(2 * T), driftSrc = new Uint8Array(T), nRef = new Int32Array(T), nAct = new Int32Array(T), refBad = new Uint8Array(T);
+  const drift = new Float32Array(2 * T), driftSrc = new Uint8Array(T), nRef = new Int32Array(T), nAct = new Int32Array(T), refBad = new Uint8Array(T), jump = new Uint8Array(T), shiftHist = [];
+  // which way a zone that spans the field runs: 'y' when it reaches the top and the bottom of the image, 'x' when it reaches the left and the right, null otherwise
+  const stripAxisOf = (m, w, h) => { let x0 = w, x1 = -1, y0 = h, y1 = -1; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (m[y * w + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } if (x1 < 0) return null; const vy = y0 <= 0.15 * h && y1 >= 0.85 * h - 1, vx = x0 <= 0.15 * w && x1 >= 0.85 * w - 1, fy = (y1 - y0 + 1) / h, fx = (x1 - x0 + 1) / w; return vy && (!vx || fy >= fx + 0.1) ? 'y' : vx && (!vy || fx >= fy + 0.1) ? 'x' : null; }; // a wide wound can come near all four borders: its axis is then the direction it covers more fully // within 15% of both borders counts as reaching them, since the zone is held in the coordinates of the first frame and drift moves its ends out of view
   const sharp = new Float32Array(T); const saveGap = t => { sharp[t] = gap.lvl || 0; if (gap.has) { masks.set(gap.mask, t * mw * mh); gapFrac[t] = gap.frac; hasGap[t] = 1; } };
   saveGap(0);
   const tracks = []; let active = [];
@@ -455,14 +457,23 @@ function runTracking(frames, W, H, params, progress, nucFrames, sigFrames) {
     // texture motion of this step, kept to guide nuclear linking
     const gsF = 48, gwF = Math.ceil(W / gsF), ghF = Math.ceil(H / gsF), fcell = useNuc ? Array.from({ length: gwF * ghF }, () => []) : null, fpx = [], fpy = [], fdx = [], fdy = [];
     if (useNuc) for (let i = 0; i < n; i++) if (ok[i] === 1 && !active[i].kind) { const a = active[i]; fcell[Math.min(ghF - 1, Math.floor(a.y / gsF)) * gwF + Math.min(gwF - 1, Math.floor(a.x / gsF))].push(fpx.length); fpx.push(a.x); fpy.push(a.y); fdx.push(fx[i] - a.x); fdy.push(fy[i] - a.y); }
-    let ddx = 0, ddy = 0, src = 0; const rx = [], ry = [], ax = [], ay = [];
-    for (let i = 0; i < n; i++) if (ok[i] === 1) { const a = active[i]; if (a.kind) { rx.push(fx[i] - a.x); ry.push(fy[i] - a.y); } ax.push(fx[i] - a.x); ay.push(fy[i] - a.y); }
+    let ddx = 0, ddy = 0, src = 0; const rx = [], ry = [], ax = [], ay = [], cx = [], cy = [];
+    for (let i = 0; i < n; i++) if (ok[i] === 1) { const a = active[i]; if (a.kind) { rx.push(fx[i] - a.x); ry.push(fy[i] - a.y); } else { cx.push(fx[i] - a.x); cy.push(fy[i] - a.y); } ax.push(fx[i] - a.x); ay.push(fy[i] - a.y); }
     nRef[t] = rx.length;
     // Points fixed to the substrate share one displacement, so their spread is at the level of tracking noise. Where the points of a step disagree with each other
     // (median absolute deviation above refSpread pixels, or above a tenth of the shift itself for a large jump), they are not features of the substrate, as in a clean
     // wound where only image noise is left to track, and their median is not the stage motion: the step is then treated as having no reference.
     if (P.drift === 'auto' && rx.length >= 15) { const mx = median(rx), my = median(ry), sp = Math.max(median(rx.map(v => Math.abs(v - mx))), median(ry.map(v => Math.abs(v - my)))); if (sp <= Math.max(P.refSpread, P.refRel * Math.hypot(mx, my))) { ddx = mx; ddy = my; src = 1; } else refBad[t] = 1; }
     if (!src && (P.drift === 'global' || (P.drift === 'auto' && P.driftFallback === true)) && ax.length >= 15) { ddx = median(ax); ddy = median(ay); src = 2; } // optional: with too few substrate points, the whole-field median stands in for that step. Off by default, because the median of two sheets moving toward each other is not the stage motion and biased speed on closing wounds.
+    // A step that still has no estimate is helped in two cases, each recorded under its own source code so that every result says what was done.
+    // 4, stage jump: the whole field moved by more than jumpPx pixels in one step, and by more than four times its usual shift once there are steps to compare with. Cells do
+    //    not move that far together between frames, so the shift is the stage (as after the first image of a run, while the plate settles), and it is removed whole.
+    // 3, along the wound: a wound that spans the field closes across its axis, so the median motion of the cell sheets along that axis is taken as the stage motion in that
+    //    direction. The component across the wound, which is the migration itself, stays uncorrected.
+    if (ax.length >= 15) { const wx = median(ax), wy = median(ay), mag = Math.hypot(wx, wy), usual = shiftHist.length >= 3 ? median(shiftHist) : 0, isJump = P.jumpPx > 0 && mag > P.jumpPx && mag > 4 * usual;
+      if (isJump) jump[t + 1] = 1; else shiftHist.push(mag); // a jump is marked whatever corrects it, so that the step can be left out of the curves over time: a jump comes with a change of focus that no shift removes
+      if (!src && P.drift === 'auto') { if (isJump) { ddx = wx; ddy = wy; src = 4; }
+        else if (P.driftAxis !== false && gap.has && cx.length >= 30) { const axis = stripAxisOf(gap.mask, mw, mh); if (axis === 'y') { ddy = median(cy); src = 3; } else if (axis === 'x') { ddx = median(cx); src = 3; } } } }
     drift[2 * (t + 1)] = drift[2 * t] + ddx; drift[2 * (t + 1) + 1] = drift[2 * t + 1] + ddy; driftSrc[t + 1] = src;
     gap = gapOf(pyrB, t + 1); saveGap(t + 1);
     const keep = [], cs = 4, gw = Math.ceil(W / cs), occ = new Uint8Array(gw * Math.ceil(H / cs)), md2 = P.maxDisp * P.maxDisp, counts = { cell: 0, ref: 0 };
@@ -510,7 +521,7 @@ function runTracking(frames, W, H, params, progress, nucFrames, sigFrames) {
   }
   const X = new Float32Array(np), Y = new Float32Array(np), FL = new Uint8Array(np), t0 = new Int32Array(good.length), len = new Int32Array(good.length), kind = new Uint8Array(good.length);
   let o = 0; good.forEach((tr, i) => { t0[i] = tr.t0; len[i] = tr.xs.length; kind[i] = tr.kind; X.set(tr.xs, o); Y.set(tr.ys, o); FL.set(tr.fl, o); o += tr.xs.length; });
-  return { X, Y, FL, SIG, sigBg, sigSd, hasSig, sigType, t0, len, kind, drift, driftSrc, refBad, nRef, nAct, nNuc, fmean, hasNuc: useNuc, masks, mw, mh, mq: MQ, gapFrac, hasGap, gapEnd, sharp, W, H, T, params: P, why };
+  return { X, Y, FL, SIG, sigBg, sigSd, hasSig, sigType, t0, len, kind, drift, driftSrc, refBad, jump, nRef, nAct, nNuc, fmean, hasNuc: useNuc, masks, mw, mh, mq: MQ, gapFrac, hasGap, gapEnd, sharp, W, H, T, params: P, why };
 }
 
 /* ---------- static photo series: wound outline only, no tracking ---------- */

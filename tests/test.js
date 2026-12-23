@@ -153,3 +153,19 @@ test('the page script compiles', () => {
   const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8'), blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
   assert.ok(blocks.length >= 1); for (const b of blocks) new (require('vm').Script)(b, { filename: 'index.html inline script' });
 });
+
+test('a wound without a usable substrate reference is corrected along its axis, and a stage jump is removed whole', () => {
+  const W = 400, H = 300, r = rng(21), blobs = []; for (let i = 0; i < 1400; i++) { const x = r() * (W + 80) - 40; if (x > 150 && x < 250) continue; blobs.push([x, r() * (H + 120) - 60, 2 + r() * 3, 40 + r() * 120]); }
+  const frames = [], n = 12, jump = [-11, 9], vy = 0.6, vin = 0.8;
+  for (let t = 0; t < n; t++) { const f = new Float32Array(W * H).fill(30), q = rng(t + 3), sx = t ? jump[0] : 0, sy = (t ? jump[1] : 0) + vy * t;
+    for (const [bx, by, s, a] of blobs) { const cx = bx + sx + (bx < 200 ? vin : -vin) * t, cy = by + sy, R = Math.ceil(3 * s);
+      for (let y = Math.max(0, Math.floor(cy - R)); y <= Math.min(H - 1, Math.ceil(cy + R)); y++) for (let x = Math.max(0, Math.floor(cx - R)); x <= Math.min(W - 1, Math.ceil(cx + R)); x++) f[y * W + x] += a * Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * s * s)); }
+    const g = new Uint8Array(W * H); for (let i = 0; i < g.length; i++) g[i] = Math.max(0, Math.min(255, f[i] + (q() - 0.5) * 4)); frames.push(g); }
+  const R = T.runTracking(frames, W, H, {}), src = Array.from(R.driftSrc);
+  assert.strictEqual(src[1], 4, 'the first step is taken as a stage jump (sources ' + src.join('') + ')');
+  close(R.drift[2], jump[0], 1.0, 'jump x'); close(R.drift[3], jump[1] + vy, 0.3, 'jump y');
+  assert.ok(src.slice(2).every(v => v === 3), 'later steps are corrected along the wound (sources ' + src.join('') + ')');
+  close(R.drift[2 * (n - 1) + 1] - R.drift[3], vy * (n - 2), 0.3, 'drift along the wound'); close(R.drift[2 * (n - 1)], R.drift[2], 1e-6, 'no correction across the wound after the jump');
+  const off = R.driftAxis === false; assert.ok(!off);
+  const R0 = T.runTracking(frames, W, H, { driftAxis: false, jumpPx: 0 }); assert.ok(Array.from(R0.driftSrc).every(v => v === 0 || v === 1), 'both rules can be switched off');
+});

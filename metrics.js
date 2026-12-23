@@ -66,7 +66,7 @@ const Metrics = (() => {
       for (let k = 0; k < n; k++) { fTracks[t0[i] + k]++; if (FL[o + k]) { bridged++; fBr[t0[i] + k]++; } }
       for (let k = 0; k < n - 1; k++) { const t = t0[i] + k, vx = sx(o, k + 1, t + 1) - sx(o, k, t), vy = sy(o, k + 1, t + 1) - sy(o, k, t), sp = Math.hypot(vx, vy);
         path += sp;
-        if (!FL[o + k] && !FL[o + k + 1]) { fSpeed[t] += sp; fN[t]++; if (sp > 1e-6) { fUx[t] += vx / sp; fUy[t] += vy / sp; } stepsByFrame[t].push(X[o + k], Y[o + k], vx, vy);
+        if (!FL[o + k] && !FL[o + k + 1] && !(R.jump && R.jump[t + 1])) { fSpeed[t] += sp; fN[t]++; if (sp > 1e-6) { fUx[t] += vx / sp; fUy[t] += vy / sp; } stepsByFrame[t].push(X[o + k], Y[o + k], vx, vy);
           const dK = dist[t] || (seam && t > lastZone ? seam : null); let b = -1; if (dK) { b = Math.floor(dAt(dK, Math.floor(X[o + k] / mq), Math.floor(Y[o + k] / mq)) * mq / KB); if (b >= NB) b = -1; }
           if (b >= 0) { kS[b * T + t] += sp; kN[b * T + t]++; }
           if (toward(t, X[o + k], Y[o + k], u)) { const c = vx * u[0] + vy * u[1]; sin += c; nin++; fIn[t] += c; fNin[t]++; if (b >= 0) { kV[b * T + t] += c; kNv[b * T + t]++; } }
@@ -195,6 +195,7 @@ const Metrics = (() => {
       if (anyGap && !R.hasGap[t]) add(t, 'cell-free zone not found');
       if (isFinite(rawA[t]) && isFinite(area[t]) && Math.abs(rawA[t] - area[t]) > 0.02 * W0 * H0) add(t, 'cell-free area is an outlier against neighboring frames');
       if (t > 0 && !R.signalOnly && R.params.drift === 'auto' && R.driftSrc[t] === 2) add(t, 'too few substrate reference points; whole-field motion was used to correct drift for this step');
+      if (t > 0 && !R.signalOnly && R.jump && R.jump[t]) add(t, 'the whole field shifted by ' + Math.hypot(R.drift[2 * t] - R.drift[2 * t - 2], R.drift[2 * t + 1] - R.drift[2 * t - 1]).toFixed(1) + ' px in the step to this frame, a stage jump; the shift was removed' + (R.driftSrc[t] === 4 ? ' as whole-field motion' : R.driftSrc[t] === 1 ? ' with the substrate reference' : '') + ', and the step is left out of the curves and maps over time');
       if (t > 0 && !R.signalOnly && R.params.drift === 'auto' && anyGap && !R.driftSrc[t]) add(t, R.refBad && R.refBad[t] ? 'the points tracked inside the cell-free zone did not move together, so they were not taken as fixed to the substrate; drift not corrected for this step' : 'too few substrate reference points; drift not corrected for this step');
       if (fTracks[t] >= 20 && fBr[t] / fTracks[t] > 0.2) add(t, 'more than 20% of tracked positions are bridged');
       if (!isStatic && mT > 0 && t >= minLen && t < T - minLen && fTracks[t] < 0.5 * mT) add(t, 'fewer than half the usual number of tracks');
