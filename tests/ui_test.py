@@ -71,7 +71,7 @@ async def main():
         info = await pg.evaluate("S.movies.map(m=>({name:m.name,group:m.group,tracks:m.M.tracks.length,closed:m.M.closed,tClose:m.M.tClose,why:m.M.closeWhy,src:Array.from(m.res.driftSrc)}))")
         ok(all(m['tracks'] > 50 for m in info), 'tracks found: ' + ', '.join(str(m['tracks']) for m in info))
         ok(all(m['tClose'] >= 0 and abs(m['closed'] - 100) < 1e-6 for m in info), 'both wounds are counted as closed at 100%: frames ' + ', '.join(str(m['tClose']) for m in info))
-        ok(all(2 not in m['src'] for m in info) and any(0 in m['src'][1:] for m in info) and 'too few substrate points' in (await pg.inner_text('#tiles')).lower(), 'steps without substrate points are left uncorrected by default and the summary flags it')
+        ok(all(2 not in m['src'] for m in info) and any(0 in m['src'][1:] for m in info) and 'no usable substrate reference' in (await pg.inner_text('#tiles')).lower(), 'steps without substrate points are left uncorrected by default and the summary flags it')
         ok('Time to closure' in await pg.inner_text('#tiles'), 'summary reports time to closure')
         # conditions
         await pg.fill('#condNew', 'control'); await pg.click('#condAdd'); await pg.fill('#condNew', 'EGF'); await pg.press('#condNew', 'Enter')
@@ -146,6 +146,8 @@ async def main():
         ok(heat['a'][0] is None and heat['a'][1] == '0' and heat['b'][2] == 'rgb(178,24,43)' and heat['c'][2] == 'rgb(33,102,172)' and heat['v'] == 'custom', 'map colors follow the chosen palette and the swap, and a map without negative values gets a color bar from zero')
         br2 = await pg.evaluate("(()=>{const x=Array.from({length:40},(_,i)=>i),y=x.map(i=>i===10?NaN:i>=20&&i<=24?NaN:i),b=bridge({x,y}).y;return [b[10],isFinite(b[22]),bridge({x:[0,1,2],y:[1,NaN,3]}).y[1]===null||isNaN(bridge({x:[0,1,2],y:[1,NaN,3]}).y[1])]})()")
         ok(br2 == [10, False, True], 'one missing time point in a long curve is bridged; longer gaps and short profiles are left open')
+        pr = await pg.evaluate("(()=>{const f=n=>({name:n,files:[{name:n}]}),a=[f('expA_c1-nuc.tif'),f('expA_c3-erk.tif'),f('other.tif'),f('expB_ch00.tif'),f('expB_ch01.tif')],made=pairChannels(a);return [a.map(m=>m.name),made.map(m=>[m.labelCh,m.nucCh,m.sigCh,m.sigType,m.nC])]})()")
+        ok(pr == [['expA_c1-nuc + expA_c3-erk', 'other.tif', 'expB_ch00 + expB_ch01'], [[0, 0, 1, 'ratio_cn', 2], [0, -1, -1, 'intensity', 2]]], 'single-channel stacks of one recording are combined by their channel tokens, with roles from their names')
         # exports
         await pg.click('#tab-export')
         z = zipfile.ZipFile(await save('[data-exp=prism]')); names = z.namelist(); ok(z.testzip() is None and any('by_distance' in n for n in names) and any(n.startswith('prism_tracks_') for n in names) and any('heading' in n for n in names) and 'healing_phase_times.csv' in names and any(n.startswith('prism_xy_phase3_') for n in names), f'Prism ZIP holds distance profiles, headings, single-track and healing-phase tables ({len(names)} files)')

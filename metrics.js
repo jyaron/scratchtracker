@@ -195,7 +195,7 @@ const Metrics = (() => {
       if (anyGap && !R.hasGap[t]) add(t, 'cell-free zone not found');
       if (isFinite(rawA[t]) && isFinite(area[t]) && Math.abs(rawA[t] - area[t]) > 0.02 * W0 * H0) add(t, 'cell-free area is an outlier against neighboring frames');
       if (t > 0 && !R.signalOnly && R.params.drift === 'auto' && R.driftSrc[t] === 2) add(t, 'too few substrate reference points; whole-field motion was used to correct drift for this step');
-      if (t > 0 && !R.signalOnly && R.params.drift === 'auto' && anyGap && !R.driftSrc[t]) add(t, 'too few tracked points of any kind; drift not corrected for this step');
+      if (t > 0 && !R.signalOnly && R.params.drift === 'auto' && anyGap && !R.driftSrc[t]) add(t, R.refBad && R.refBad[t] ? 'the points tracked inside the cell-free zone did not move together, so they were not taken as fixed to the substrate; drift not corrected for this step' : 'too few substrate reference points; drift not corrected for this step');
       if (fTracks[t] >= 20 && fBr[t] / fTracks[t] > 0.2) add(t, 'more than 20% of tracked positions are bridged');
       if (!isStatic && mT > 0 && t >= minLen && t < T - minLen && fTracks[t] < 0.5 * mT) add(t, 'fewer than half the usual number of tracks');
     }

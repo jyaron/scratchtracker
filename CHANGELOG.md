@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.29.0
+
+This version changes results for movies in which the points tracked inside the cell-free zone are not fixed to
+the substrate.
+
+- Drift: the substrate reference of a frame step is used only when its points move together. Points fixed to
+  the dish share one displacement, so a step whose points disagree (median absolute deviation above 0.75 pixels
+  and above a tenth of the shift) gets no estimate and is left uncorrected and flagged, like a step with too few
+  points. Before, the median of such points was taken as the stage motion. In a wide, clean wound, where little
+  but image noise is left to track inside the zone, this added a false drift to every track, raised speed and
+  directionality, and cut the outlined zone at a straight edge.
+- The quality-control list and the drift row say on how many steps the points did not move together, and the
+  methods paragraph states the rule and the number of uncorrected steps.
+- Pixel size and frame interval are read from the image description that EVOS microscopes write.
+
+## 0.28.0
+
+- A recording saved as one TIFF stack per channel is read as one movie. Files in the same folder that share the
+  text before a channel token (c1, ch00, w2, C=0) are combined when they are added, the movie row says so, and
+  the roles of the channels are guessed from the words in the file names (for example nuc, H2B, DAPI; ERK, KTR,
+  GCaMP; phase). "Combine checked as channels" does the same by hand, and a combined movie can be split again.
+- Fluorescence movies without a label-free image can be tracked: the tracking channel may be the nuclear
+  channel itself, and a single-channel movie can be marked as showing nuclei. Nuclei are then detected and
+  linked with guidance from the motion of the nuclear image.
+- When motion is tracked on a nuclear image, no cell-free zone is outlined and the wound measures are not
+  reported, since the texture-based outline is not reliable on such images.
+- In a field without a cell-free zone, the drift row reads "no reference" and explains why.
+
+## 0.27.2
+
+- Figure view: the width, height and unit fields stay inside the options column, and the names of the quick
+  sizes are short enough to read in full.
+
 ## 0.27.1
 
 - The quick sizes of the Figure view name formats and no journals: single column (85 and 90 mm), 1.5 columns

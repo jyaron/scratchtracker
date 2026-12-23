@@ -113,7 +113,7 @@ function decodeTIFF(arrayBuf, UTIFlib) {
   }
   return { W, H, pages: out, meta: tiffMeta(ifds[0] || {}) };
 }
-/* Calibration and channel count from an ImageJ or OME-TIFF description. Values are null when the file does not state them. */
+/* Calibration and channel count from an ImageJ, OME-TIFF or EVOS description. Values are null when the file does not state them. */
 function tiffMeta(ifd) {
   const one = v => Array.isArray(v) ? v[0] : v, d = ifd.t270 ? String(one(ifd.t270)) : '', m = { nC: 1, umpx: null, dtmin: null, source: '' };
   const num = re => { const x = d.match(re); return x ? parseFloat(x[1]) : null; }, str = re => { const x = d.match(re); return x ? x[1] : ''; };
@@ -127,6 +127,9 @@ function tiffMeta(ifd) {
     m.source = 'ImageJ'; m.nC = num(/channels=(\d+)/) || 1;
     const fi = num(/finterval=([\d.eE+-]+)/); if (fi) m.dtmin = fi * tMin(str(/tunit=(\S+)/) || 'sec');
     let xr = one(ifd.t282); if (Array.isArray(xr)) xr = xr[1] ? xr[0] / xr[1] : 0; const k = lenUm(str(/unit=(\S+)/)); if (xr > 0 && k) m.umpx = k / xr;
+  } else if (/MicronsPerPixel="/.test(d)) { // EVOS microscopes write the pixel size and the time-lapse interval as attributes of the image description
+    m.source = 'EVOS'; const px = num(/MicronsPerPixel="([\d.eE+-]+)"/); if (px > 0) m.umpx = px;
+    const iv = num(/TimeLapse_IntervalDurationSeconds="([\d.eE+-]+)"/); if (iv > 0) m.dtmin = iv / 60;
   }
   return m;
 }
@@ -393,7 +396,7 @@ function flatField(g, W, H) {
 
 /* ---------- main tracking loop ---------- */
 function runTracking(frames, W, H, params, progress, nucFrames, sigFrames) {
-  const P = Object.assign({ nucDiam: 12, nucSens: 4, nucGuide: true, spacing: 18, win: 21, quality: 0.02, fbTol: 1.5, bridge: 2, maxDisp: 25, drift: 'auto', driftFallback: false, gapSens: 1.0, findGap: true, gapShrink: true, flatField: true, maxCells: 8000, maxRef: 400 }, params);
+  const P = Object.assign({ nucDiam: 12, nucSens: 4, nucGuide: true, spacing: 18, win: 21, quality: 0.02, fbTol: 1.5, bridge: 2, maxDisp: 25, drift: 'auto', driftFallback: false, refSpread: 0.75, refRel: 0.1, gapSens: 1.0, findGap: true, gapShrink: true, flatField: true, maxCells: 8000, maxRef: 400 }, params);
   const r0 = Math.max(3, (P.win - 1) >> 1), r1 = Math.round(r0 * 1.7), T = frames.length;
   let levels = 1; while (levels < 5 && Math.min(W, H) / (1 << levels) >= 48) levels++;
   const noGap = { has: false, frac: 0, mw: Math.floor(W / MQ), mh: Math.floor(H / MQ), eta: 0, contrast: 1 };
@@ -415,7 +418,7 @@ function runTracking(frames, W, H, params, progress, nucFrames, sigFrames) {
   const FF = f => P.flatField ? flatField(f, W, H) : f;
   let pyrA = buildPyr(FF(frames[0]), W, H, levels), gap = gapOf(pyrA, 0);
   const mw = noGap.mw, mh = noGap.mh, masks = new Uint8Array(mw * mh * T), gapFrac = new Float32Array(T), hasGap = new Uint8Array(T);
-  const drift = new Float32Array(2 * T), driftSrc = new Uint8Array(T), nRef = new Int32Array(T), nAct = new Int32Array(T);
+  const drift = new Float32Array(2 * T), driftSrc = new Uint8Array(T), nRef = new Int32Array(T), nAct = new Int32Array(T), refBad = new Uint8Array(T);
   const sharp = new Float32Array(T); const saveGap = t => { sharp[t] = gap.lvl || 0; if (gap.has) { masks.set(gap.mask, t * mw * mh); gapFrac[t] = gap.frac; hasGap[t] = 1; } };
   saveGap(0);
   const tracks = []; let active = [];
@@ -455,8 +458,11 @@ function runTracking(frames, W, H, params, progress, nucFrames, sigFrames) {
     let ddx = 0, ddy = 0, src = 0; const rx = [], ry = [], ax = [], ay = [];
     for (let i = 0; i < n; i++) if (ok[i] === 1) { const a = active[i]; if (a.kind) { rx.push(fx[i] - a.x); ry.push(fy[i] - a.y); } ax.push(fx[i] - a.x); ay.push(fy[i] - a.y); }
     nRef[t] = rx.length;
-    if (P.drift === 'auto' && rx.length >= 15) { ddx = median(rx); ddy = median(ry); src = 1; }
-    else if ((P.drift === 'global' || (P.drift === 'auto' && P.driftFallback === true)) && ax.length >= 15) { ddx = median(ax); ddy = median(ay); src = 2; } // optional: with too few substrate points, the whole-field median stands in for that step. Off by default, because the median of two sheets moving toward each other is not the stage motion and biased speed on closing wounds.
+    // Points fixed to the substrate share one displacement, so their spread is at the level of tracking noise. Where the points of a step disagree with each other
+    // (median absolute deviation above refSpread pixels, or above a tenth of the shift itself for a large jump), they are not features of the substrate, as in a clean
+    // wound where only image noise is left to track, and their median is not the stage motion: the step is then treated as having no reference.
+    if (P.drift === 'auto' && rx.length >= 15) { const mx = median(rx), my = median(ry), sp = Math.max(median(rx.map(v => Math.abs(v - mx))), median(ry.map(v => Math.abs(v - my)))); if (sp <= Math.max(P.refSpread, P.refRel * Math.hypot(mx, my))) { ddx = mx; ddy = my; src = 1; } else refBad[t] = 1; }
+    if (!src && (P.drift === 'global' || (P.drift === 'auto' && P.driftFallback === true)) && ax.length >= 15) { ddx = median(ax); ddy = median(ay); src = 2; } // optional: with too few substrate points, the whole-field median stands in for that step. Off by default, because the median of two sheets moving toward each other is not the stage motion and biased speed on closing wounds.
     drift[2 * (t + 1)] = drift[2 * t] + ddx; drift[2 * (t + 1) + 1] = drift[2 * t + 1] + ddy; driftSrc[t + 1] = src;
     gap = gapOf(pyrB, t + 1); saveGap(t + 1);
     const keep = [], cs = 4, gw = Math.ceil(W / cs), occ = new Uint8Array(gw * Math.ceil(H / cs)), md2 = P.maxDisp * P.maxDisp, counts = { cell: 0, ref: 0 };
@@ -504,7 +510,7 @@ function runTracking(frames, W, H, params, progress, nucFrames, sigFrames) {
   }
   const X = new Float32Array(np), Y = new Float32Array(np), FL = new Uint8Array(np), t0 = new Int32Array(good.length), len = new Int32Array(good.length), kind = new Uint8Array(good.length);
   let o = 0; good.forEach((tr, i) => { t0[i] = tr.t0; len[i] = tr.xs.length; kind[i] = tr.kind; X.set(tr.xs, o); Y.set(tr.ys, o); FL.set(tr.fl, o); o += tr.xs.length; });
-  return { X, Y, FL, SIG, sigBg, sigSd, hasSig, sigType, t0, len, kind, drift, driftSrc, nRef, nAct, nNuc, fmean, hasNuc: useNuc, masks, mw, mh, mq: MQ, gapFrac, hasGap, gapEnd, sharp, W, H, T, params: P, why };
+  return { X, Y, FL, SIG, sigBg, sigSd, hasSig, sigType, t0, len, kind, drift, driftSrc, refBad, nRef, nAct, nNuc, fmean, hasNuc: useNuc, masks, mw, mh, mq: MQ, gapFrac, hasGap, gapEnd, sharp, W, H, T, params: P, why };
 }
 
 /* ---------- static photo series: wound outline only, no tracking ---------- */
@@ -569,22 +575,23 @@ if (IS_WORKER) {
     cx.drawImage(bmp, 0, 0); const d = cx.getImageData(0, 0, bmp.width, bmp.height).data, g = new Uint8Array(bmp.width * bmp.height);
     for (let i = 0; i < g.length; i++) g[i] = (d[4 * i] * 77 + d[4 * i + 1] * 150 + d[4 * i + 2] * 29) >> 8; const r = { g, w: bmp.width, h: bmp.height }; bmp.close(); return r; };
   async function load(files, opt) {
-    frames = []; nuc = []; sig = []; skipped = 0; W = H = 0; info = { nC: 1, umpx: null, dtmin: null, metaSource: '', labelCh: 0, nucCh: -1, sigCh: -1 }; opt = opt || {}; ROT = [90, 180, 270].includes(+opt.rot) ? +opt.rot : 0; files = Array.from(files); if (!opt.keepOrder) files.sort(natural);
+    frames = []; nuc = []; sig = []; skipped = 0; W = H = 0; info = { nC: 1, umpx: null, dtmin: null, metaSource: '', labelCh: 0, nucCh: -1, sigCh: -1 }; opt = opt || {}; ROT = [90, 180, 270].includes(+opt.rot) ? +opt.rot : 0; files = Array.from(files); if (!opt.keepOrder && !opt.chans) files.sort(natural); const chans = !!opt.chans && files.length >= 2;
     for (let k = 0; k < files.length; k++) {
       const f = files[k], name = f.name.toLowerCase();
       self.postMessage({ type: 'progress', stage: 'Reading ' + f.name, frac: k / files.length });
       if (/\.gif$/.test(name) || f.type === 'image/gif') { decodeGIF(new Uint8Array(await f.arrayBuffer()), (g, w, h, d, i) => { push(g, w, h, d); if (i % 5 === 0) self.postMessage({ type: 'progress', stage: 'Decoding GIF, frame ' + (i + 1), frac: -1 }); }); }
       else if (/\.tiff?$/.test(name) || f.type === 'image/tiff') {
         if (!UTIFok) { if (typeof self.UTIF === 'undefined') importScripts('pako.min.js', 'utif.js'); UTIFok = true; }
-        const t = decodeTIFF(await f.arrayBuffer(), self.UTIF), nC = k === 0 && t.pages.length >= 2 * t.meta.nC ? t.meta.nC : info.nC;
+        const t = decodeTIFF(await f.arrayBuffer(), self.UTIF), nC = chans ? files.length : k === 0 && t.pages.length >= 2 * t.meta.nC ? t.meta.nC : info.nC, valid = c => c != null && c >= 0 && c < nC;
         if (k === 0) { info.nC = nC; info.umpx = t.meta.umpx; info.dtmin = t.meta.dtmin; info.metaSource = t.meta.source;
           let lab = opt.labelCh, nu = opt.nucCh;
-          if (nC > 1 && lab == null) { const sk = []; for (let c = 0; c < nC; c++) sk.push(skew(t.pages[c])); nu = sk.indexOf(Math.max(...sk)); if (!(sk[nu] > 1)) nu = -1; lab = nu === 0 ? 1 : 0; } // a sparse, bright-spot channel is taken as nuclear
-          info.labelCh = nC > 1 ? Math.min(nC - 1, lab | 0) : 0; info.nucCh = nC > 1 && nu != null && nu >= 0 && nu < nC && nu !== info.labelCh ? nu : -1;
-          const sg = opt.sigCh; info.sigCh = nC > 1 && sg != null && sg >= 0 && sg < nC && sg !== info.labelCh ? sg : -1; }
-        if (info.sigCh >= 0) for (const p0 of t.pages.filter((_, i) => i % nC === info.sigCh)) { const r = turn(p0.raw ? p0.raw : Float32Array.from(p0.g8), t.W, t.H); if (W && (Math.floor(r.w / scale) !== W || Math.floor(r.h / scale) !== H)) continue; const sc = W ? scale : pickScale(r.w, r.h); sig.push(boxDownF(r.g, r.w, r.h, sc)); } // raw values, taken before display normalization
-        const lab = t.pages.filter((_, i) => i % nC === info.labelCh); normalizePages(lab); for (const p of lab) push(p.g8, t.W, t.H, 0);
-        if (info.nucCh >= 0) { const np = t.pages.filter((_, i) => i % nC === info.nucCh); normalizePages(np); for (const p of np) { const g = fit(p.g8, t.W, t.H); if (g) nuc.push(g); } }
+          if (nC > 1 && lab == null && !chans) { const sk = []; for (let c = 0; c < nC; c++) sk.push(skew(t.pages[c])); nu = sk.indexOf(Math.max(...sk)); if (!(sk[nu] > 1)) nu = -1; lab = nu === 0 ? 1 : 0; } // a sparse, bright-spot channel is taken as nuclear
+          info.labelCh = nC > 1 ? Math.min(nC - 1, lab | 0) : 0; info.nucCh = nC > 1 && valid(nu) ? nu : -1; // the nuclear channel may be the tracking channel itself, for movies without a label-free image
+          const sg = opt.sigCh; info.sigCh = nC > 1 && valid(sg) && sg !== info.labelCh ? sg : -1; }
+        // one channel's pages at a time: raw values for the signal (before display normalization), normalized images for tracking and for nuclei
+        const take = (pg, c) => { if (c === info.sigCh) for (const p0 of pg) { const r = turn(p0.raw ? p0.raw : Float32Array.from(p0.g8), t.W, t.H); if (W && (Math.floor(r.w / scale) !== W || Math.floor(r.h / scale) !== H)) continue; const sc = W ? scale : pickScale(r.w, r.h); sig.push(boxDownF(r.g, r.w, r.h, sc)); }
+          if (c === info.labelCh) { normalizePages(pg); for (const p of pg) push(p.g8, t.W, t.H, 0); } else if (c === info.nucCh) { normalizePages(pg); for (const p of pg) { const g = fit(p.g8, t.W, t.H); if (g) nuc.push(g); } } };
+        if (chans) take(t.pages, k); else { if (info.sigCh >= 0) take(t.pages.filter((_, i) => i % nC === info.sigCh), info.sigCh); take(t.pages.filter((_, i) => i % nC === info.labelCh), info.labelCh); if (info.nucCh >= 0 && info.nucCh !== info.labelCh) take(t.pages.filter((_, i) => i % nC === info.nucCh), info.nucCh); }
       } else if (/\.avi$/.test(name)) {
         const buf = new Uint8Array(await f.arrayBuffer()), a = parseAVI(buf), rawOK = a.comp === 'raw' || a.comp === 'DIB' || a.comp === 'RGB' || a.comp === 'RAW' || a.comp === 'Y800' || a.comp === 'GREY' || a.comp === 'Y8';
         if (!rawOK && a.comp !== 'MJPG' && a.comp !== 'PNG' && a.comp !== 'MPNG') throw new Error('This AVI uses the ' + a.comp + ' codec, which browsers cannot decode. Re-save it from ImageJ as uncompressed or JPEG AVI, or as a TIFF stack.');
@@ -594,7 +601,9 @@ if (IS_WORKER) {
       } else { const r = await bitmapGray(f); push(r.g, r.w, r.h, 0); }
     }
     if (frames.length < 2) throw new Error(frames.length ? 'Only one frame was found. Tracking needs a time series of at least two frames.' : 'No readable frames were found in the selected files.');
-    if (nuc.length !== frames.length) { nuc = []; info.nucCh = -1; }
+    if (chans && (info.nucCh >= 0 && info.nucCh !== info.labelCh && nuc.length !== frames.length || info.sigCh >= 0 && sig.length !== frames.length)) throw new Error('The files combined as channels do not hold the same number of frames at the same size (' + frames.length + ' in the tracking channel' + (nuc.length ? ', ' + nuc.length + ' nuclear' : '') + (sig.length ? ', ' + sig.length + ' signal' : '') + '). Split them and check which files belong together.');
+    if (info.nC === 1 && opt.nucCh === 0) info.nucCh = 0; // a single-channel movie declared to show nuclei
+    if (info.nucCh >= 0 && info.nucCh === info.labelCh) nuc = frames; else if (nuc.length !== frames.length) { nuc = []; info.nucCh = -1; }
     if (sig.length !== frames.length) { sig = []; info.sigCh = -1; }
     self.postMessage(Object.assign({ type: 'loaded', n: frames.length, skipped }, info));
   }

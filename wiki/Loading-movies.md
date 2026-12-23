@@ -33,3 +33,17 @@ If the wounds do not all run the same way, rotate movies by 90, 180 or 270 degre
 
 An image that cannot be read is skipped. The movie row shows the number of frames that loaded, and a skipped frame
 leaves one longer time step at that point.
+
+## One file per channel
+
+Some microscopes and pipelines save each channel as its own TIFF stack, for example `c1-nuc.tif` and
+`c3-erk.tif`. Add the files together: stacks in the same folder that share the text before a channel token
+(`c1`, `ch00`, `w2`, `C=0`) are combined into one movie, and the movie row says so. For other names, check the
+movies and choose **Combine checked as channels**. Under the movie, set which channel is tracked, which shows
+nuclei and which carries the signal; **Split into separate movies** undoes the combination.
+
+## Fluorescence movies without a label-free image
+
+Set the **Tracking channel** to the nuclear channel and the **Nuclear channel** to the same one. For a movie
+with a single channel, check **This movie shows nuclei**. Nuclei are then detected and linked. No cell-free
+zone is outlined on a nuclear image, so the wound measures are not reported for such a movie.

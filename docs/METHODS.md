@@ -47,7 +47,10 @@ Drift is estimated at each frame step from debris fixed to the substrate inside 
 median displacement of at least 15 such points, and removed from every track. This reference does not absorb the
 motion of the cell sheet, as registration of the whole image does (Milde et al. 2012).
 
-A frame step with fewer than 15 reference points is left uncorrected and flagged in the summary, the
+Points fixed to the substrate share one displacement, so the spread of the reference displacements in a step
+is a test of the reference itself. A step is given no estimate when the median absolute deviation of its
+reference displacements exceeds 0.75 pixels and a tenth of the shift, which happens in a clean wound where
+little but image noise is left to track. A frame step with fewer than 15 reference points, or with points that fail this test, is left uncorrected and flagged in the summary, the
 quality-control panel, the per-frame table and the methods paragraph. Correcting such steps with the median
 motion of the whole field is available as an option. It is off by default because, on a closing wound, the two
 sheets move toward each other and the whole-field median is not the stage motion.
