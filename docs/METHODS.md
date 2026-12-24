@@ -25,6 +25,17 @@ The cell-free zone is found in every frame from local image texture, with a thre
 (Otsu 1979) on the logarithm of the texture measure. Wound closure is the reduction of the zone's area relative
 to the first in-focus frame.
 
+In a closing wound the zone may only lie inside the extent it had in the first five frames, widened by a margin.
+That extent moves with the stage drift; where the drift brings rows or columns in from outside the field, they take
+the extent at the nearest border, so that the zone is not cut back from the border of the field. A region of cells
+that reaches the border of the field belongs to the sheet and is never counted as an island inside the wound.
+
+A frame is taken as out of focus when its texture level is set apart from the main run of the movie by an abrupt
+change between two neighboring frames (more than 15% of the larger value) and differs by more than 20% from the
+nearest frames of that main run. Such frames are listed in the quality control, and the baseline for closure is
+the first frame that is not among them, looked for within the first quarter of the movie. A slow change of the
+texture level over hours, as cells spread after the scratch, is not a focus error and moves neither.
+
 A wound is counted as closed, with an area of zero, in two cases:
 
 1. no cell-free zone is found in any later frame; or

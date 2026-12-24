@@ -739,7 +739,13 @@ const Metrics = (() => {
     const area = isStatic ? rawA.slice() : rawA.map((v, t) => { const w = [rawA[t - 1], v, rawA[t + 1]].filter(isFinite); return isFinite(v) && w.length === 3 ? med(w) : v; });
     const firstGap = area.findIndex(isFinite);
     // the baseline is the first frame with a zone that is in focus: an out-of-focus opening run reads the edge further in and would bias every figure that refers to the first frame
-    let base = firstGap; { const sm = R.sharp && !isStatic ? med(Array.from(R.sharp).filter(v => v > 0)) : 0; if (sm > 0 && base >= 0) { let b = base; while (b < T - 1 && b - base < T / 4 && (!isFinite(area[b]) || Math.abs(R.sharp[b] - sm) / sm > 0.2)) b++; if (isFinite(area[b]) && Math.abs(R.sharp[b] - sm) / sm <= 0.2) base = b; } }
+    // Frames whose focus differs. The texture level of a movie can change slowly for hours (cells spread, the dish warms), and such a trend is no focus error.
+    // A frame is marked only when it belongs to a run that is set apart from the main run of the movie by an abrupt change between two neighboring frames
+    // (more than 15% of the larger value) and whose level differs by more than 20% from the main run's frames nearest to it.
+    const focusOff = new Uint8Array(T); if (R.sharp && !isStatic) { const s = R.sharp, segs = []; let a = 0; for (let t = 1; t <= T; t++) if (t === T || !(s[t] > 0) || !(s[t - 1] > 0) || Math.abs(s[t] - s[t - 1]) / Math.max(s[t], s[t - 1]) > 0.15) { segs.push([a, t - 1]); a = t; }
+      const main = segs.reduce((p, q) => (q[1] - q[0] > p[1] - p[0] ? q : p), segs[0] || [0, -1]);
+      for (const g of segs) { if (g === main) continue; const near = []; for (let k = 0; k < 5; k++) { const t = g[1] < main[0] ? main[0] + k : main[1] - k; if (t >= main[0] && t <= main[1] && s[t] > 0) near.push(s[t]); } const lv = med(near), own = med(Array.from(s.subarray(g[0], g[1] + 1)).filter(v => v > 0)); if (lv > 0 && own > 0 && Math.abs(own - lv) / lv > 0.2) for (let t = g[0]; t <= g[1]; t++) focusOff[t] = 1; } }
+    let base = firstGap; if (base >= 0) { let b = base; while (b < T - 1 && b - base < T / 4 && (!isFinite(area[b]) || focusOff[b])) b++; if (isFinite(area[b]) && !focusOff[b]) base = b; }
     // Closure. A wound is counted as closed (area 0) from the frame after the last one in which a zone was found, when no zone returns, and from the first frame
     // after which the remaining area stays below closeFrac of the baseline and changes by less than 2 points of it (a residue that has stopped shrinking).
     const closeFrac = opt.closeFrac == null ? 0.1 : opt.closeFrac, areaMeasured = area.slice(); let tClose = -1, closeWhy = '', residual = NaN;
@@ -846,9 +852,9 @@ const Metrics = (() => {
     if (tClose >= 0) add(tClose, closeWhy === 'plateau' ? 'wound counted as closed from here: the remaining cell-free area, ' + (residual * 100).toFixed(1) + '% of the start, stayed below the ' + Math.round(closeFrac * 100) + '% closure threshold and had stopped shrinking' : 'wound counted as closed from here: no cell-free zone was found in any later frame');
     if (R.gapEnd === 'absent') add(0, 'no cell-free zone in the first 5 frames, so none was followed; untick the closing-wound option if a zone opens later');
     const shMed = R.sharp && !isStatic ? med(Array.from(R.sharp).filter(v => v > 0)) : 0;
-    if (base > firstGap && firstGap >= 0) add(base, 'used as the baseline for percent closed and the closure model, because the frames before it were out of focus');
+    if (base > firstGap && firstGap >= 0) add(base, 'used as the baseline for percent closed and the closure model, because the focus of the frames before it differed');
     for (let t = 0; t < T; t++) {
-      if (shMed > 0 && R.sharp[t] > 0 && Math.abs(R.sharp[t] - shMed) / shMed > 0.2) add(t, 'focus differs from the rest of the movie (texture level off by more than 20%); the cell-free edge reads a few pixels further in when out of focus');
+      if (focusOff[t]) add(t, 'focus differs from the neighboring part of the movie (texture level changes abruptly, by more than 20%); the cell-free edge reads a few pixels further in when out of focus');
       if (R.fmean && !isStatic) { const nb = [R.fmean[t - 2], R.fmean[t - 1], R.fmean[t + 1], R.fmean[t + 2]].filter(isFinite), m = med(nb); if (nb.length === 4 && m > 0 && Math.abs(R.fmean[t] - m) / m > 0.12) add(t, 'brightness differs from neighboring frames by more than 12%'); }
       if (anyGap && !R.hasGap[t]) add(t, 'cell-free zone not found');
       if (isFinite(rawA[t]) && isFinite(area[t]) && Math.abs(rawA[t] - area[t]) > 0.02 * W0 * H0) add(t, 'cell-free area is an outlier against neighboring frames');
@@ -2403,6 +2409,8 @@ function gapMask(pyr, sens, prev, shrink, env, cap, sat, held) {
   c = components(m, mw, mh, 0); const minIsl = 0.004 * mw * mh;
   // cells reach the wound only from its edges, so in a closing wound a textured patch that is cut off from the sheet (debris, or a floating cell) stays part of the zone
   const open_ = new Uint8Array(c.sizes.length); if (env && shrink) for (let i = 0; i < m.length; i++) if (!m[i] && !env[i]) open_[c.lab[i]] = 1;
+  // a region of cells that reaches the border of the field is part of the sheet and never an island inside the wound, whatever the envelope covers
+  if (env && shrink) { for (let x = 0; x < mw; x++) { if (!m[x]) open_[c.lab[x]] = 1; const j = (mh - 1) * mw + x; if (!m[j]) open_[c.lab[j]] = 1; } for (let y = 0; y < mh; y++) { const i0 = y * mw, i1 = i0 + mw - 1; if (!m[i0]) open_[c.lab[i0]] = 1; if (!m[i1]) open_[c.lab[i1]] = 1; } }
   for (let i = 0; i < m.length; i++) if (!m[i] && (c.sizes[c.lab[i]] < minIsl || (env && shrink && !open_[c.lab[i]]))) m[i] = 1;
   // the smoothing that makes the zone robust also pulls its edge inward; the edge is taken back out, one mask cell at a time, over cells that are smooth on the fine map
   for (let k = 0; k < 4; k++) { const d = morph(m, mw, mh, 1, false); let ch = 0; for (let i = 0; i < m.length; i++) if (d[i] && !m[i] && ef[i] < cut && !(sat && held && sat[i]) && (!env || !shrink || env[i])) { m[i] = 1; ch++; } if (!ch) break; }
@@ -2491,7 +2499,8 @@ function runTracking(frames, W, H, params, progress, nucFrames, sigFrames) {
   const satOf = f => { const w = noGap.mw, h = noGap.mh, o = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let n = 0; for (let j = 0; j < MQ; j++) for (let i = 0; i < MQ; i++) { const v = f[(y * MQ + j) * W + x * MQ + i]; if (v <= 1 || v >= 254) n++; } if (n >= MQ * MQ - 1) o[y * w + x] = 1; } return o; };
   const gapOf = (pyr, t) => { if (!P.findGap || gapDone) return noGap; let env = null;
     if (env0) { const sx = Math.round(drift[2 * t] / MQ), sy = Math.round(drift[2 * t + 1] / MQ), w = noGap.mw, h = noGap.mh; env = new Uint8Array(w * h);
-      for (let y = 0; y < h; y++) { const yy = y - sy; if (yy < 0 || yy >= h) continue; for (let x = 0; x < w; x++) { const xx = x - sx; if (xx >= 0 && xx < w) env[y * w + x] = env0[yy * w + xx]; } } }
+      // rows and columns that the shift brings in from outside the field take the envelope of the nearest border; left empty, they would cut the zone back from the border by the size of the drift
+      for (let y = 0; y < h; y++) { const yy = Math.min(h - 1, Math.max(0, y - sy)); for (let x = 0; x < w; x++) { const xx = Math.min(w - 1, Math.max(0, x - sx)); env[y * w + x] = env0[yy * w + xx]; } } }
     // the limit is the union of the last 10 zones
     let pm = prevMask; if (P.gapShrink && last.length > 1) { pm = new Uint8Array(prevMask.length); for (const q of last) for (let i = 0; i < pm.length; i++) pm[i] |= q[i]; }
     const g = gapMask(pyr, P.gapSens, pm, P.gapShrink, env, P.gapShrink ? cutCap : 0, P.gapShrink && prevMask ? satOf(frames[t]) : null, prevMask);
@@ -3349,13 +3358,13 @@ function pcaScatter(card, D, order) { const { P, ms } = D, pc = c => 'PC' + (c +
   ms.forEach((m, i) => { const c = sv('circle', { cx: X(P.scores[i][0]), cy: Y(P.scores[i][1]), r: 5.5, fill: groupColor(m.group), stroke: 'var(--chart)', 'stroke-width': 2 }, svg);
     c.addEventListener('pointermove', ev => { const cr = card.getBoundingClientRect(); tip.textContent = m.name + (m.group ? ' (' + m.group + ')' : '') + ': PC1 ' + fmt(P.scores[i][0], 2) + ', PC2 ' + fmt(P.scores[i][1], 2); tip.style.left = Math.max(110, Math.min(cr.width - 110, ev.clientX - cr.left)) + 'px'; tip.style.top = (ev.clientY - cr.top) + 'px'; tip.hidden = false; }); c.addEventListener('pointerleave', () => { tip.hidden = true; }); });
   if (lg.length) { const d = document.createElement('div'); d.className = 'legend'; d.style.flexWrap = 'wrap'; for (const s of lg) { const sp = document.createElement('span'), i = document.createElement('i'); i.style.background = s.color; sp.append(i, s.name); d.append(sp); } card.append(d); } }
-function pcaLoadings(card, D) { const { P, use } = D, nC = Math.min(3, P.values.length), cols = ['var(--ink)', 'var(--muted)'], f = STYLE.font / 11.5, rh = Math.round(30 * f);
+function pcaLoadings(card, D) { const { P, use } = D, nC = Math.min(3, P.values.length), cols = ['var(--s1)', 'var(--s2)'], f = STYLE.font / 11.5, rh = Math.round(34 * f);
   card._csv = () => 'measure,' + Array.from({ length: nC }, (_, c) => 'loading_PC' + (c + 1)).join(',') + '\n' + use.map((k, j) => [q(CMP[k].label), ...Array.from({ length: nC }, (_, c) => +P.loadings[c][j].toPrecision(6))].join(',')).join('\n') + '\nshare of variance,' + P.explained.slice(0, nC).map(v => +v.toPrecision(6)).join(',') + '\n';
   const bx = box(260, 168, 16, 12, 46), { Wd, L, Rm, Tm, B } = bx, Hd = Tm + use.length * rh + B, svg = sv('svg', { viewBox: '0 0 ' + Wd + ' ' + Hd, role: 'img', 'aria-label': 'Loading of each measure on the first two principal components' }, card), X = v => L + (v + 1) / 2 * (Wd - L - Rm), maxCh = Math.max(8, Math.floor((L - 14) / (STYLE.font * 0.54)));
   for (const v of [-1, -0.5, 0, 0.5, 1]) { sv('line', { x1: X(v), x2: X(v), y1: Tm, y2: Hd - B, class: 'grid', stroke: 'var(--line)', 'stroke-width': v === 0 ? 1.2 : 0.6 }, svg); sv('text', { x: X(v), y: Hd - B + 15, 'text-anchor': 'middle' }, svg).textContent = v === 0 ? '0' : fmt(v, 1); } svg.dataset.l = L;
   axisLines(svg, L, Wd - Rm, Tm, Hd - B, [], [-1, -0.5, 0, 0.5, 1].map(X)); sv('text', { x: (L + Wd - Rm) / 2, y: Hd - 8, 'text-anchor': 'middle' }, svg).textContent = 'Correlation with the component';
   const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; card.append(tip);
-  use.map((k, j) => ({ k, j })).sort((a, b) => P.loadings[0][b.j] - P.loadings[0][a.j]).forEach(({ k, j }, r) => { const y = Tm + r * rh, lab = ({ closed: 'Wound closed at the end', depth: 'Response depth', vin: 'Velocity toward wound' })[k] || CMP[k].label, bh = Math.max(5, rh * 0.3);
+  use.map((k, j) => ({ k, j })).sort((a, b) => P.loadings[0][b.j] - P.loadings[0][a.j]).forEach(({ k, j }, r) => { const y = Tm + r * rh, lab = ({ closed: 'Wound closed at the end', depth: 'Response depth', vin: 'Velocity toward wound', corrLen: 'Correlation length' })[k] || CMP[k].label, bh = Math.max(6, rh * 0.32);
     sv('text', { x: L - 8, y: y + rh / 2 + 4, 'text-anchor': 'end', fill: 'var(--ink)' }, svg).textContent = lab.length > maxCh ? lab.slice(0, maxCh - 1) + '…' : lab;
     for (let c = 0; c < 2; c++) { const v = P.loadings[c][j], b = sv('rect', { x: Math.min(X(0), X(v)), y: y + rh / 2 - bh - 1 + c * (bh + 2), width: Math.max(0.8, Math.abs(X(v) - X(0))), height: bh, fill: cols[c], rx: 1.5 }, svg);
       b.addEventListener('pointermove', ev => { const cr = card.getBoundingClientRect(); tip.textContent = lab + ': PC1 ' + fmt(P.loadings[0][j], 2) + ', PC2 ' + fmt(P.loadings[1][j], 2); tip.style.left = Math.max(110, Math.min(cr.width - 110, ev.clientX - cr.left)) + 'px'; tip.style.top = (ev.clientY - cr.top) + 'px'; tip.hidden = false; }); b.addEventListener('pointerleave', () => { tip.hidden = true; }); } });
@@ -3508,7 +3517,7 @@ function csvAllTracks() {
   for (const m of doneMovies()) { const lines = Metrics.csvSummary(m.M, cmpUnits(m)).trimEnd().split('\n'); if (!out) out = 'movie,condition,experiment,' + lines[0] + '\n'; const pre = q(m.name) + ',' + q(m.group) + ',' + q(m.exp || '') + ','; for (let i = 1; i < lines.length; i++) out += pre + lines[i] + '\n'; }
   return out;
 }
-const TOOL_VERSION = '0.33.1';
+const TOOL_VERSION = '0.33.2';
 function analysisRecord() {
   return JSON.stringify({ tool: 'scratchtracker', version: TOOL_VERSION, created: new Date().toISOString(), min_track_frames: +$('minLen').value | 0,
     movies: doneMovies().map(m => { const U = units(m), vals = {}; for (const k of Object.keys(CMP)) { const v = Metrics.movieValue(m.M, k, U); vals[k] = { value: isFinite(v) ? +v.toPrecision(6) : null, unit: CMP[k].unit(U) }; }
@@ -3834,7 +3843,7 @@ async function buildPanels(rows, labels, note) { const plan = panelPlan(rows), f
   rows.forEach((i, r) => { const m = S.movies[i], R = m.res, M = m.M, U = plan.Us[r], k = pw / m.meta.W, h = hs[r];
     plan.idx[r].forEach((t, q) => { const x = left + q * (pw + gap), f = fr[r][q]; if (f) c.drawImage(grayCanvas(evenLight(f, m.meta.W, m.meta.H), m.meta.W, m.meta.H, contrastLut(null, [fr[r].find(Boolean), fr[r].slice().reverse().find(Boolean)], m.meta.W, m.meta.H)), x, y, pw, h); else { c.fillStyle = '#000'; c.fillRect(x, y, pw, h); }
       if (outline && R.masks && R.hasGap && R.hasGap[t] && !(M.tClose >= 0 && t >= M.tClose)) { c.save(); c.beginPath(); c.rect(x, y, pw, h); c.clip(); c.translate(x, y); c.scale(k, k); c.strokeStyle = '#ffe14a'; c.lineWidth = Math.max(1.5, m.meta.W / 420); c.lineJoin = 'round'; c.stroke(maskPath(R, t)); c.restore(); }
-      if ($('pTracks').checked && M.tracks && !R.signalOnly && !M.isStatic) { c.save(); c.beginPath(); c.rect(x, y, pw, h); c.clip(); c.translate(x, y); c.scale(k, k); drawTracksOn(c, m, t, Math.max(1, m.meta.W / 520), Math.max(1, +$('pThin').value || 1), +$('pTail').value || 0, pSpd ? pTop / (U.LF * U.TF) : 0); c.restore(); if (r === 0 && q === nC - 1) { if (pSpd) speedKey(c, x + pw - pw * 0.025, y + pw * 0.025, pw / 420, pTop, U.spdU); else headingKey(c, x + pw - pw * 0.09, y + pw * 0.09, pw * 0.055); } }
+      if ($('pTracks').checked && M.tracks && !R.signalOnly && !M.isStatic) { c.save(); c.beginPath(); c.rect(x, y, pw, h); c.clip(); c.translate(x, y); c.scale(k, k); drawTracksOn(c, m, t, Math.max(1.6, pw / 280) / k, Math.max(1, +$('pThin').value || 1), +$('pTail').value || 0, pSpd ? pTop / (U.LF * U.TF) : 0); c.restore(); if (r === 0 && q === nC - 1) { if (pSpd) speedKey(c, x + pw - pw * 0.025, y + pw * 0.025, pw / 420, pTop, U.spdU); else headingKey(c, x + pw - pw * 0.09, y + pw * 0.09, pw * 0.055); } }
       const aB = M.area ? M.area[M.base >= 0 ? M.base : M.firstGap] : NaN; if (showClosed && M.area && isFinite(M.area[t]) && aB > 0) shadowText(c, fmt(Math.max(0, (1 - M.area[t] / aB) * 100), 0) + '% closed', x + pw * 0.035, y + h - pw * 0.04, Math.max(12, pw / 20));
       if (r === 0) { c.fillStyle = '#111111'; c.font = '700 ' + fs + 'px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(plan.heads ? plan.heads[q] : timeLabel(U, t), x + pw / 2, top - fs * 0.45); }
       if (bar && q === nC - 1) { c._srcW = m.meta.W; scaleBar(c, U, x, y, pw, h); } });

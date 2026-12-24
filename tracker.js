@@ -320,6 +320,8 @@ function gapMask(pyr, sens, prev, shrink, env, cap, sat, held) {
   c = components(m, mw, mh, 0); const minIsl = 0.004 * mw * mh;
   // cells reach the wound only from its edges, so in a closing wound a textured patch that is cut off from the sheet (debris, or a floating cell) stays part of the zone
   const open_ = new Uint8Array(c.sizes.length); if (env && shrink) for (let i = 0; i < m.length; i++) if (!m[i] && !env[i]) open_[c.lab[i]] = 1;
+  // a region of cells that reaches the border of the field is part of the sheet and never an island inside the wound, whatever the envelope covers
+  if (env && shrink) { for (let x = 0; x < mw; x++) { if (!m[x]) open_[c.lab[x]] = 1; const j = (mh - 1) * mw + x; if (!m[j]) open_[c.lab[j]] = 1; } for (let y = 0; y < mh; y++) { const i0 = y * mw, i1 = i0 + mw - 1; if (!m[i0]) open_[c.lab[i0]] = 1; if (!m[i1]) open_[c.lab[i1]] = 1; } }
   for (let i = 0; i < m.length; i++) if (!m[i] && (c.sizes[c.lab[i]] < minIsl || (env && shrink && !open_[c.lab[i]]))) m[i] = 1;
   // the smoothing that makes the zone robust also pulls its edge inward; the edge is taken back out, one mask cell at a time, over cells that are smooth on the fine map
   for (let k = 0; k < 4; k++) { const d = morph(m, mw, mh, 1, false); let ch = 0; for (let i = 0; i < m.length; i++) if (d[i] && !m[i] && ef[i] < cut && !(sat && held && sat[i]) && (!env || !shrink || env[i])) { m[i] = 1; ch++; } if (!ch) break; }
@@ -408,7 +410,8 @@ function runTracking(frames, W, H, params, progress, nucFrames, sigFrames) {
   const satOf = f => { const w = noGap.mw, h = noGap.mh, o = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let n = 0; for (let j = 0; j < MQ; j++) for (let i = 0; i < MQ; i++) { const v = f[(y * MQ + j) * W + x * MQ + i]; if (v <= 1 || v >= 254) n++; } if (n >= MQ * MQ - 1) o[y * w + x] = 1; } return o; };
   const gapOf = (pyr, t) => { if (!P.findGap || gapDone) return noGap; let env = null;
     if (env0) { const sx = Math.round(drift[2 * t] / MQ), sy = Math.round(drift[2 * t + 1] / MQ), w = noGap.mw, h = noGap.mh; env = new Uint8Array(w * h);
-      for (let y = 0; y < h; y++) { const yy = y - sy; if (yy < 0 || yy >= h) continue; for (let x = 0; x < w; x++) { const xx = x - sx; if (xx >= 0 && xx < w) env[y * w + x] = env0[yy * w + xx]; } } }
+      // rows and columns that the shift brings in from outside the field take the envelope of the nearest border; left empty, they would cut the zone back from the border by the size of the drift
+      for (let y = 0; y < h; y++) { const yy = Math.min(h - 1, Math.max(0, y - sy)); for (let x = 0; x < w; x++) { const xx = Math.min(w - 1, Math.max(0, x - sx)); env[y * w + x] = env0[yy * w + xx]; } } }
     // the limit is the union of the last 10 zones
     let pm = prevMask; if (P.gapShrink && last.length > 1) { pm = new Uint8Array(prevMask.length); for (const q of last) for (let i = 0; i < pm.length; i++) pm[i] |= q[i]; }
     const g = gapMask(pyr, P.gapSens, pm, P.gapShrink, env, P.gapShrink ? cutCap : 0, P.gapShrink && prevMask ? satOf(frames[t]) : null, prevMask);

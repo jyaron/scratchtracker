@@ -163,6 +163,7 @@ test('a wound without a usable substrate reference is corrected along its axis, 
     const g = new Uint8Array(W * H); for (let i = 0; i < g.length; i++) g[i] = Math.max(0, Math.min(255, f[i] + (q() - 0.5) * 4)); frames.push(g); }
   const R = T.runTracking(frames, W, H, {}), src = Array.from(R.driftSrc);
   assert.strictEqual(src[1], 4, 'the first step is taken as a stage jump (sources ' + src.join('') + ')');
+  { const mw = R.mw, mh = R.mh, m = R.masks.subarray((n - 1) * mw * mh, n * mw * mh); let top = 0, bot = 0; for (let x = 0; x < mw; x++) { top += m[x]; bot += m[(mh - 1) * mw + x]; } assert.ok(top > 0 && bot > 0, 'after the field has drifted along the wound, the zone still reaches the top and bottom borders (' + top + ', ' + bot + ')'); }
   close(R.drift[2], jump[0], 1.0, 'jump x'); close(R.drift[3], jump[1] + vy, 0.3, 'jump y');
   assert.ok(src.slice(2).every(v => v === 3), 'later steps are corrected along the wound (sources ' + src.join('') + ')');
   close(R.drift[2 * (n - 1) + 1] - R.drift[3], vy * (n - 2), 0.3, 'drift along the wound'); close(R.drift[2 * (n - 1)], R.drift[2], 1e-6, 'no correction across the wound after the jump');
@@ -194,4 +195,15 @@ test('effect sizes: critical t, Welch interval, Hedges g, Cliff delta and Holm a
   assert.strictEqual(Stats.effect([1], [2, 3]), null);
   const h = Stats.holm([0.01, 0.04, NaN, 0.03, 0.005]); close(h[4], 0.02, 1e-12); close(h[0], 0.03, 1e-12); close(h[3], 0.06, 1e-12); close(h[1], 0.06, 1e-12); assert.ok(Number.isNaN(h[2]));
   const r = Stats.oneWay([{ name: 'a', values: a }, { name: 'b', values: b }]); close(r.eta2, r.F * r.d1 / (r.F * r.d1 + r.d2), 1e-9, 'eta squared from F');
+});
+
+test('focus flags follow abrupt changes of texture level and ignore a slow trend', () => {
+  const W = 160, H = 120, b = texture(W, H, 11), frames = []; for (let t = 0; t < 40; t++) frames.push(render(b, W, H, 0.3 * t, 0, null, t + 1));
+  const R = T.runTracking(frames, W, H, { drift: 'none', findGap: false }), n = R.T; R.gapFrac = Float32Array.from({ length: n }, (_, t) => 0.3 * (1 - 0.01 * t)); R.hasGap = new Uint8Array(n).fill(1);
+  const flagged = M => M.qc.filter(q => /focus differs/.test(JSON.stringify(q))).length;
+  R.sharp = Float32Array.from({ length: n }, (_, t) => 0.4 + 0.6 * Math.min(1, t / 24)); let M = Metrics.compute(R, { W, H }, { minLen: 4 });
+  assert.strictEqual(M.base, 0, 'a slow rise of the texture level leaves the baseline on the first frame'); assert.strictEqual(flagged(M), 0, 'and marks no frame');
+  R.sharp = Float32Array.from({ length: n }, (_, t) => (t < 5 ? 0.45 : 1)); M = Metrics.compute(R, { W, H }, { minLen: 4 });
+  assert.strictEqual(M.base, 5, 'five blurred frames at the start move the baseline to the first sharp frame'); assert.strictEqual(flagged(M), 5, 'and are marked');
+  R.sharp = Float32Array.from({ length: n }, (_, t) => (t === 20 ? 0.5 : 1)); M = Metrics.compute(R, { W, H }, { minLen: 4 }); assert.strictEqual(M.base, 0); assert.strictEqual(flagged(M), 1, 'a single blurred frame in the middle is marked');
 });

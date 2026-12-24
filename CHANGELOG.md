@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.33.2
+
+Changes results:
+
+- Cell-free zone under drift: the limit on where the zone may lie moves with the drift, and the rows or columns
+  that this brought in from outside the field were left without a limit value, which cut the zone back from the
+  border of the field by the size of the drift. They now take the value at the nearest border. Before, the area
+  fell by a step of about 2% once the limit came into use at the sixth image.
+- A region of cells that reaches the border of the field is never filled in as an island inside the wound.
+- Focus: a frame is marked, and passed over as the baseline, only when its texture level is set apart from the main
+  run of the movie by an abrupt change. A slow change over hours no longer counts. Before, a movie whose texture
+  level rose slowly took its baseline up to a quarter of the way in, so its closure curve started above 100%.
+
+Other changes:
+
+- Multi-panel stills: track width is set in panel pixels, so tracks stay visible for small movies.
+- Principal components, measures chart: the two components are drawn in blue and orange in place of two grays,
+  with taller rows, and the longest label is shortened so that it is not cut off.
+
 ## 0.33.1
 
 - Movie view: an Image menu shows dim movies with auto contrast (the default), brighter, or as recorded. It affects

@@ -81,7 +81,13 @@ const Metrics = (() => {
     const area = isStatic ? rawA.slice() : rawA.map((v, t) => { const w = [rawA[t - 1], v, rawA[t + 1]].filter(isFinite); return isFinite(v) && w.length === 3 ? med(w) : v; });
     const firstGap = area.findIndex(isFinite);
     // the baseline is the first frame with a zone that is in focus: an out-of-focus opening run reads the edge further in and would bias every figure that refers to the first frame
-    let base = firstGap; { const sm = R.sharp && !isStatic ? med(Array.from(R.sharp).filter(v => v > 0)) : 0; if (sm > 0 && base >= 0) { let b = base; while (b < T - 1 && b - base < T / 4 && (!isFinite(area[b]) || Math.abs(R.sharp[b] - sm) / sm > 0.2)) b++; if (isFinite(area[b]) && Math.abs(R.sharp[b] - sm) / sm <= 0.2) base = b; } }
+    // Frames whose focus differs. The texture level of a movie can change slowly for hours (cells spread, the dish warms), and such a trend is no focus error.
+    // A frame is marked only when it belongs to a run that is set apart from the main run of the movie by an abrupt change between two neighboring frames
+    // (more than 15% of the larger value) and whose level differs by more than 20% from the main run's frames nearest to it.
+    const focusOff = new Uint8Array(T); if (R.sharp && !isStatic) { const s = R.sharp, segs = []; let a = 0; for (let t = 1; t <= T; t++) if (t === T || !(s[t] > 0) || !(s[t - 1] > 0) || Math.abs(s[t] - s[t - 1]) / Math.max(s[t], s[t - 1]) > 0.15) { segs.push([a, t - 1]); a = t; }
+      const main = segs.reduce((p, q) => (q[1] - q[0] > p[1] - p[0] ? q : p), segs[0] || [0, -1]);
+      for (const g of segs) { if (g === main) continue; const near = []; for (let k = 0; k < 5; k++) { const t = g[1] < main[0] ? main[0] + k : main[1] - k; if (t >= main[0] && t <= main[1] && s[t] > 0) near.push(s[t]); } const lv = med(near), own = med(Array.from(s.subarray(g[0], g[1] + 1)).filter(v => v > 0)); if (lv > 0 && own > 0 && Math.abs(own - lv) / lv > 0.2) for (let t = g[0]; t <= g[1]; t++) focusOff[t] = 1; } }
+    let base = firstGap; if (base >= 0) { let b = base; while (b < T - 1 && b - base < T / 4 && (!isFinite(area[b]) || focusOff[b])) b++; if (isFinite(area[b]) && !focusOff[b]) base = b; }
     // Closure. A wound is counted as closed (area 0) from the frame after the last one in which a zone was found, when no zone returns, and from the first frame
     // after which the remaining area stays below closeFrac of the baseline and changes by less than 2 points of it (a residue that has stopped shrinking).
     const closeFrac = opt.closeFrac == null ? 0.1 : opt.closeFrac, areaMeasured = area.slice(); let tClose = -1, closeWhy = '', residual = NaN;
@@ -188,9 +194,9 @@ const Metrics = (() => {
     if (tClose >= 0) add(tClose, closeWhy === 'plateau' ? 'wound counted as closed from here: the remaining cell-free area, ' + (residual * 100).toFixed(1) + '% of the start, stayed below the ' + Math.round(closeFrac * 100) + '% closure threshold and had stopped shrinking' : 'wound counted as closed from here: no cell-free zone was found in any later frame');
     if (R.gapEnd === 'absent') add(0, 'no cell-free zone in the first 5 frames, so none was followed; untick the closing-wound option if a zone opens later');
     const shMed = R.sharp && !isStatic ? med(Array.from(R.sharp).filter(v => v > 0)) : 0;
-    if (base > firstGap && firstGap >= 0) add(base, 'used as the baseline for percent closed and the closure model, because the frames before it were out of focus');
+    if (base > firstGap && firstGap >= 0) add(base, 'used as the baseline for percent closed and the closure model, because the focus of the frames before it differed');
     for (let t = 0; t < T; t++) {
-      if (shMed > 0 && R.sharp[t] > 0 && Math.abs(R.sharp[t] - shMed) / shMed > 0.2) add(t, 'focus differs from the rest of the movie (texture level off by more than 20%); the cell-free edge reads a few pixels further in when out of focus');
+      if (focusOff[t]) add(t, 'focus differs from the neighboring part of the movie (texture level changes abruptly, by more than 20%); the cell-free edge reads a few pixels further in when out of focus');
       if (R.fmean && !isStatic) { const nb = [R.fmean[t - 2], R.fmean[t - 1], R.fmean[t + 1], R.fmean[t + 2]].filter(isFinite), m = med(nb); if (nb.length === 4 && m > 0 && Math.abs(R.fmean[t] - m) / m > 0.12) add(t, 'brightness differs from neighboring frames by more than 12%'); }
       if (anyGap && !R.hasGap[t]) add(t, 'cell-free zone not found');
       if (isFinite(rawA[t]) && isFinite(area[t]) && Math.abs(rawA[t] - area[t]) > 0.02 * W0 * H0) add(t, 'cell-free area is an outlier against neighboring frames');
