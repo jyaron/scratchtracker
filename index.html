@@ -799,11 +799,13 @@ function speedKey(c, xr, y, s, top, unit) { const lut = spdCols(), w = 112 * s, 
   c.fillStyle = '#ffffff'; c.font = '700 ' + fs + 'px Arial, sans-serif'; c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillText('Speed, ' + unit, x, y + pad + fs * 0.85); c.font = fs + 'px Arial, sans-serif'; const yb = y + pad + fs + 3 * s + h + fs; c.fillText('0', x, yb); c.textAlign = 'right'; c.fillText('\u2265 ' + (+top.toPrecision(4)), x + w, yb); c.restore(); return bh; }
 // Local speed at one frame as a soft color layer: the mean over the tracks in each cell of a coarse grid, smoothed, and left clear where there are no tracks.
 let heatCv = null;
-function speedMap(c, R, M, t, ox, oy, topPx, hole, FW, FH) { FW = FW || S.W; FH = FH || S.H; const { X, Y, drift } = R, g = Math.max(6, Math.round(FW / 72)), gw = Math.ceil(FW / g), gh = Math.ceil(FH / g); let sum = new Float32Array(gw * gh), cnt = new Float32Array(gw * gh);
+// No map is drawn for the first image, which has no step before it, or for the step of a stage jump, which the curves over time leave out as well.
+function speedMap(c, R, M, t, ox, oy, topPx, hole, FW, FH) { FW = FW || S.W; FH = FH || S.H; if (!(t >= 1) || (R.jump && R.jump[t])) return; const { X, Y, drift } = R, g = Math.max(6, Math.round(FW / 72)), gw = Math.ceil(FW / g), gh = Math.ceil(FH / g); let sum = new Float32Array(gw * gh), cnt = new Float32Array(gw * gh);
   for (const tr of M.tracks) { const k = t - tr.t0; if (k < 1 || k >= tr.n) continue; const o = M.off[tr.id], kb = Math.max(0, k - 3), tb = tr.t0 + kb, px = X[o + k] - drift[2 * t], py = Y[o + k] - drift[2 * t + 1], v = Math.hypot(px - (X[o + kb] - drift[2 * tb]), py - (Y[o + kb] - drift[2 * tb + 1])) / (k - kb), gx = Math.floor((px + ox) / g), gy = Math.floor((py + oy) / g); if (gx < 0 || gy < 0 || gx >= gw || gy >= gh) continue; sum[gy * gw + gx] += v; cnt[gy * gw + gx]++; }
   const blur = a => { const b = new Float32Array(a.length), o = new Float32Array(a.length); for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const i = y * gw + x; b[i] = (a[i] * 2 + (x ? a[i - 1] : 0) + (x < gw - 1 ? a[i + 1] : 0)) / 4; } for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const i = y * gw + x; o[i] = (b[i] * 2 + (y ? b[i - gw] : 0) + (y < gh - 1 ? b[i + gw] : 0)) / 4; } return o; };
   for (let i = 0; i < 2; i++) { sum = blur(sum); cnt = blur(cnt); }
-  if (!heatCv) heatCv = document.createElement('canvas'); if (heatCv.width !== gw || heatCv.height !== gh) { heatCv.width = gw; heatCv.height = gh; } const hc = heatCv.getContext('2d'), im = hc.createImageData(gw, gh), lut = spdCols();
+  heatCv = document.createElement('canvas'); heatCv.width = gw; heatCv.height = gh; const hc = heatCv.getContext('2d'), // a new small canvas for every map, so that no browser can show the pixels of an earlier one
+     im = hc.createImageData(gw, gh), lut = spdCols();
   for (let i = 0; i < gw * gh; i++) { if (cnt[i] < 0.08) continue; const rgb = lut[Math.max(0, Math.min(SPD_N - 1, Math.floor(sum[i] / cnt[i] / topPx * SPD_N)))].rgb; im.data[4 * i] = rgb[0]; im.data[4 * i + 1] = rgb[1]; im.data[4 * i + 2] = rgb[2]; im.data[4 * i + 3] = Math.round(255 * Math.min(1, cnt[i] / 0.4)); }
   hc.putImageData(im, 0, 0); c.save(); if (hole) { const p = new Path2D(); p.rect(0, 0, FW, FH); p.addPath(hole.path, new DOMMatrix([1, 0, 0, 1, hole.dx, hole.dy])); c.clip(p, 'evenodd'); } c.globalAlpha = 0.6; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(heatCv, 0, 0, gw * g, gh * g); c.restore(); }
 // Display contrast. The recorded gray values are stretched between the 0.5th and 99.8th percentile of the movie's first and last image, and a gamma lifts the
@@ -1327,7 +1329,7 @@ function csvAllTracks() {
   for (const m of doneMovies()) { const lines = Metrics.csvSummary(m.M, cmpUnits(m)).trimEnd().split('\n'); if (!out) out = 'movie,condition,experiment,' + lines[0] + '\n'; const pre = q(m.name) + ',' + q(m.group) + ',' + q(m.exp || '') + ','; for (let i = 1; i < lines.length; i++) out += pre + lines[i] + '\n'; }
   return out;
 }
-const TOOL_VERSION = '0.33.3';
+const TOOL_VERSION = '0.33.4';
 function analysisRecord() {
   return JSON.stringify({ tool: 'scratchtracker', version: TOOL_VERSION, created: new Date().toISOString(), min_track_frames: +$('minLen').value | 0,
     movies: doneMovies().map(m => { const U = units(m), vals = {}; for (const k of Object.keys(CMP)) { const v = Metrics.movieValue(m.M, k, U); vals[k] = { value: isFinite(v) ? +v.toPrecision(6) : null, unit: CMP[k].unit(U) }; }
@@ -1639,7 +1641,7 @@ function renderReps() { const box = $('repPick'); box.textContent = ''; const or
     sl.value = String(repOf(g)); sl.disabled = sl.options.length < 2; sl.addEventListener('change', () => { S.rep[g] = +sl.value; }); box.append(l); } }
 // Columns are times. With calibrated movies the times are shared hours, up to the end of the shortest movie; otherwise each movie is sampled evenly along its own length.
 function panelPlan(rows) { const n = Math.max(2, Math.min(10, +$('pN').value | 0 || 5)), Us = rows.map(i => units(S.movies[i])), Ts = rows.map(i => S.movies[i].res.T), timed = Us.every(U => U.hasTime), custom = $('pTimes').value.split(/[,;\s]+/).filter(s => s !== '').map(Number).filter(isFinite), toClose = $('pSpan').value !== 'movie';
-  const nearest = (U, T, h) => { let b = 0, bd = Infinity; for (let t = 0; t < T; t++) { const d = Math.abs(U.tOf(t) - h); if (d < bd) { bd = d; b = t; } } return b; }, lastOf = r => { const M = S.movies[rows[r]].M; return toClose && M && M.tClose >= 0 ? Math.min(Ts[r] - 1, M.tClose) : Ts[r] - 1; };
+  const nearest = (U, T, h) => { let b = 0, bd = Infinity; for (let t = 0; t < T; t++) { const d = Math.abs(U.tOf(t) - h); if (d < bd) { bd = d; b = t; } } return h <= 0 ? 0 : b; }, lastOf = r => { const M = S.movies[rows[r]].M; return toClose && M && M.tClose >= 0 ? Math.min(Ts[r] - 1, M.tClose) : Ts[r] - 1; };
   // The columns end when the last of the shown wounds has closed (or at the end of the shortest movie), so that closed wounds do not fill the figure.
   if (timed) { const end = Math.min(Math.min(...rows.map((_, r) => Us[r].tOf(Ts[r] - 1))), Math.max(...rows.map((_, r) => Us[r].tOf(lastOf(r))))), hs = custom.length ? custom : Array.from({ length: n }, (_, k) => end * k / (n - 1)); return { idx: rows.map((_, r) => hs.map(h => nearest(Us[r], Ts[r], h))), heads: null, Us }; }
   // Without calibration the frame number is the shared axis.

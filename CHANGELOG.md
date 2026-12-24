@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.33.4
+
+- The speed map draws nothing at the first image, which has no step before it, and nothing at the step of a stage
+  jump, which the curves over time leave out as well.
+- Multi-panel stills: the first column is always the first image.
+- Each speed map is drawn from a new off-screen canvas, so that a browser cannot show the pixels of an earlier map.
+
 ## 0.33.3
 
 - Multi-panel stills: a new option gives each movie three rows, the cell-free zone on the image, the tracks, and
