@@ -151,6 +151,51 @@ const Metrics = (() => {
     // kymographs: distance from the wound edge by time
     const kymo = anyGap ? { bw: KB, nb: NB, speed: Float32Array.from(kS, (v, i) => kN[i] >= 5 ? v / kN[i] : NaN), vin: Float32Array.from(kV, (v, i) => kNv[i] >= 5 ? v / kNv[i] : NaN) } : null;
     if (kymo && seam) kymo.seamFrom = lastZone + 1;
+    // ----- the wound edge of a strip wound, line by line -----
+    // For every image line that the wound crosses, the position of its two edges across the wound, with stage drift taken out. From these:
+    // local front speeds in windows along each edge (monolayer edge velocimetry, Bobadilla et al. 2019), the roughness of the edge, and the width with its variation.
+    const lsq = (xs, ys) => { const n = xs.length; if (n < 2) return null; let sx = 0, sy = 0, sxx = 0, sxy = 0; for (let i = 0; i < n; i++) { sx += xs[i]; sy += ys[i]; sxx += xs[i] * xs[i]; sxy += xs[i] * ys[i]; } const d = n * sxx - sx * sx; if (!(d > 0)) return null; const b = (n * sxy - sx * sy) / d, a = (sy - b * sx) / n; let ss = 0, st = 0; const my = sy / n; for (let i = 0; i < n; i++) { ss += (ys[i] - a - b * xs[i]) ** 2; st += (ys[i] - my) ** 2; } return { a, b, r2: st > 0 ? 1 - ss / st : NaN, rms: Math.sqrt(ss / n) }; };
+    const fRough = new Array(T).fill(NaN), fWidth = new Array(T).fill(NaN), fWidthSd = new Array(T).fill(NaN); let edge = null, frontLoc = NaN, frontCV = NaN, rough = NaN, width0 = NaN, width0cv = NaN;
+    if (stripAxis && base >= 0) { const horiz = stripAxis === 'x', along = horiz ? mw : mh, across = horiz ? mh : mw, tEnd = tContact >= 0 ? tContact : tClose >= 0 ? tClose : T, pA = new Float32Array(along * T).fill(NaN), pB = new Float32Array(along * T).fill(NaN), cell = mw * mh;
+      // image lines that cross a region excluded by hand, or that lie outside a limit drawn by hand, are left out: the outline there is not the edge of the sheet
+      const skip = new Uint8Array(along), rg = R.params && R.params.regions; if (rg) { const lo = r => Math.min(r[horiz ? 0 : 1], r[horiz ? 2 : 3]) * along, hi = r => Math.max(r[horiz ? 0 : 1], r[horiz ? 2 : 3]) * along; for (const r of rg.exclude || []) for (let i = Math.max(0, Math.floor(lo(r))); i < Math.min(along, Math.ceil(hi(r))); i++) skip[i] = 1; if (rg.limit) for (let i = 0; i < along; i++) if (i < Math.floor(lo(rg.limit)) || i >= Math.ceil(hi(rg.limit))) skip[i] = 1; }
+      if (R.off) for (let i = 0; i < along; i++) for (let j = 0; j < across && !skip[i]; j++) if ((horiz ? R.off[j * mw + i] : R.off[i * mw + j]) === 1) skip[i] = 1; // areas taken out with the wand
+      for (let t = base; t < tEnd; t++) { if (!R.hasGap[t]) continue; const m = masks.subarray(t * cell, (t + 1) * cell), dp = drift[2 * t + (horiz ? 1 : 0)] / mq, la = [], lA = [], lB = [], wd = [];
+        for (let i = 0; i < along; i++) { if (skip[i]) continue; let a = -1, b = -1; for (let j = 0; j < across; j++) if (horiz ? m[j * mw + i] : m[i * mw + j]) { if (a < 0) a = j; b = j; } if (a < 0) continue; pA[i * T + t] = a - dp; pB[i * T + t] = b + 1 - dp; la.push(i); lA.push(a); lB.push(b + 1); wd.push(b + 1 - a); }
+        if (la.length >= 8) { const fa = lsq(la, lA), fb = lsq(la, lB), mu = wd.reduce((p, q) => p + q, 0) / wd.length; if (fa && fb) fRough[t] = (fa.rms + fb.rms) / 2 * mq; fWidth[t] = mu * mq; fWidthSd[t] = Math.sqrt(wd.reduce((p, q) => p + (q - mu) ** 2, 0) / (wd.length - 1)) * mq; } }
+      const EW = Math.max(2, Math.round((opt.edgeWin > 0 ? opt.edgeWin : 40) / mq)), local = [], minPts = Math.max(4, Math.ceil(0.5 * (tEnd - base)));
+      for (let w0 = 0; w0 + EW <= along; w0 += EW) for (const [P, sign] of [[pA, 1], [pB, -1]]) { const xs = [], ys = []; for (let t = base; t < tEnd; t++) { let s = 0, n = 0; for (let i = w0; i < w0 + EW; i++) { const v = P[i * T + t]; if (isFinite(v)) { s += v; n++; } } if (n >= EW / 2) { xs.push(tv[t]); ys.push(s / n); } }
+        if (xs.length < minPts) continue; const f = lsq(xs, ys); if (f) local.push({ at: (w0 + EW / 2) * mq, side: sign > 0 ? 0 : 1, v: sign * f.b * mq, r2: f.r2 }); }
+      if (local.length >= 4) { const v = local.map(o => o.v), mu = v.reduce((p, q) => p + q, 0) / v.length, sd = Math.sqrt(v.reduce((p, q) => p + (q - mu) ** 2, 0) / (v.length - 1)); frontLoc = med(v); frontCV = Math.abs(mu) > 1e-9 ? sd / Math.abs(mu) : NaN; }
+      rough = med(fRough.filter(isFinite)); width0 = fWidth[base]; width0cv = fWidth[base] > 0 ? fWidthSd[base] / fWidth[base] : NaN;
+      edge = { win: EW * mq, local, frames: [base, tEnd] }; }
+    // ----- coverage of the first wound region -----
+    // The share of the zone of the baseline frame, carried along with the stage, whose mask cells show cell texture; what showed texture there in the baseline frame (debris) is taken off.
+    // Unlike the area of the zone, it counts single cells that enter the wound ahead of the sheet.
+    let fCover = null, cover = NaN;
+    if (R.tex && base >= 0 && !isStatic) { const cell = mw * mh, m0 = masks.subarray(base * cell, (base + 1) * cell); let n0 = 0; for (let i = 0; i < cell; i++) n0 += m0[i]; const raw = new Array(T).fill(NaN);
+      for (let t = base; t < T && n0 > 0; t++) { const sx = Math.round((drift[2 * t] - drift[2 * base]) / mq), sy = Math.round((drift[2 * t + 1] - drift[2 * base + 1]) / mq), tx = R.tex.subarray(t * cell, (t + 1) * cell); let n = 0, c = 0;
+        for (let y = 0; y < mh; y++) { const yy = y + sy; if (yy < 0 || yy >= mh) continue; for (let x = 0; x < mw; x++) { if (!m0[y * mw + x]) continue; const xx = x + sx; if (xx < 0 || xx >= mw) continue; n++; c += tx[yy * mw + xx]; } }
+        if (n >= 0.5 * n0) raw[t] = c / n; }
+      const c0 = raw[base]; if (isFinite(c0) && c0 < 0.9) { fCover = raw.map((v, t) => { const w = [raw[t - 1], v, raw[t + 1]].filter(isFinite); const s = isFinite(v) && w.length === 3 ? med(w) : v; return isFinite(s) ? Math.max(0, (s - c0) / (1 - c0)) * 100 : NaN; }); fCover[base] = 0; cover = fCover.filter(isFinite).pop(); } }
+    // ----- mean closure over the movie: the area under the percent-closed curve divided by its duration -----
+    let auc = NaN; if (base >= 0 && isFinite(a0) && a0 > 0) { let s = 0, pt = -1; for (let t = base; t < T; t++) { if (!isFinite(area[t])) continue; if (pt >= 0) s += ((1 - area[pt] / a0) + (1 - area[t] / a0)) / 2 * (tv[t] - tv[pt]); pt = t; } if (pt > base && tv[pt] > tv[base]) auc = s / (tv[pt] - tv[base]) * 100; }
+    // ----- spread of directed motion into the sheet -----
+    // In each band behind the edge, motion counts as directed at the wound when the mean wound-directed velocity is at least cos 75 degrees (0.2588) of the mean speed,
+    // the threshold of Zhang et al. 2017. The onset in a band is the first of three consecutive frames above it; band distance is regressed on onset time.
+    let mobil = { speed: NaN, r2: NaN, onsets: [], why: 'no cell-free zone' };
+    if (anyGap && base >= 0 && !isStatic) { const on = [], dirAt = (b, t) => { const i = b * T + t; return kN[i] >= 5 && kNv[i] >= 5 && kS[i] > 0 ? (kV[i] / kNv[i]) / (kS[i] / kN[i]) : NaN; };
+      for (let b = 0; b < NB; b++) for (let t = base; t + 2 < T - 1; t++) if (dirAt(b, t) >= 0.2588 && dirAt(b, t + 1) >= 0.2588 && dirAt(b, t + 2) >= 0.2588) { on.push([tv[t] - tv[base], (b + 0.5) * KB]); break; }
+      mobil.onsets = on; const f = on.length >= 4 ? lsq(on.map(o => o[0]), on.map(o => o[1])) : null, span = on.length ? Math.max(...on.map(o => o[0])) - Math.min(...on.map(o => o[0])) : 0;
+      if (on.length < 4) mobil.why = 'directed motion began in fewer than four bands';
+      else if (!f || span < 2 * (tv[Math.min(T - 1, base + 1)] - tv[base])) mobil.why = 'directed motion began in every band within two frames, faster than the frame interval resolves';
+      else if (!(f.b > 0) || !(f.r2 >= 0.5)) mobil.why = 'the onset of directed motion does not advance steadily with distance from the edge';
+      else { mobil.speed = f.b; mobil.r2 = f.r2; mobil.why = ''; } }
+    // ----- expansion of the sheet: divergence of the mean velocity field, over grid cells outside the first zone -----
+    let diverg = NaN; { const dv = new Array(fgw * fgh).fill(NaN), vals = [], m0 = base >= 0 ? masks.subarray(base * mw * mh, (base + 1) * mw * mh) : null;
+      for (let y = 1; y < fgh - 1; y++) for (let x = 1; x < fgw - 1; x++) { const i = y * fgw + x, a = field.u[i + 1], b = field.u[i - 1], c = field.v[i + fgw], d = field.v[i - fgw]; if (!isFinite(a) || !isFinite(b) || !isFinite(c) || !isFinite(d)) continue; dv[i] = (a - b + c - d) / (2 * FG);
+        if (m0 && m0[Math.min(mh - 1, Math.floor((y + 0.5) * FG / mq)) * mw + Math.min(mw - 1, Math.floor((x + 0.5) * FG / mq))]) continue; vals.push(dv[i]); }
+      field.div = dv; if (vals.length >= 12) diverg = med(vals); }
     // Healing phases after Zaritsky et al. 2012: 1, from the first in-focus frame to first contact; 2, from first contact to closure; 3, after closure.
     // Band averages weight every step equally within a phase and need at least 30 steps.
     let phase = null;
@@ -209,6 +254,7 @@ const Metrics = (() => {
     return { tracks, off, minLen, anyGap, area, areaMeasured, base, tClose, closeWhy, residual, closeFrac, rawA, slope, front, firstGap, srcKind, hasNuc, isStatic, tv, width, closed, t50, fit, signal,
       fSpeed: Array.from(fSpeed, (v, t) => fN[t] ? v / fN[t] : NaN), fIn: Array.from(fIn, (v, t) => fNin[t] >= 10 ? v / fNin[t] : NaN), fTracks, fOrder,
       order: med(fOrder.filter(isFinite)), corrLen, corr, alpha, msd: Array.from(msd, (v, L) => msdN[L] >= 30 ? v / msdN[L] : NaN), kymo, prof, depth, depthMax, field, tContact, stripAxis, phase, agreement, qc,
+      edge, frontLoc, frontCV, rough, width0, width0cv, fRough, fWidth, fWidthSd, fCover, cover, auc, mobil, diverg, t50Reached: isFinite(t50), observed: firstGap >= 0 ? tv[T - 1] - tv[firstGap] : NaN,
       p95: quant(tracks.map(t => t.speed), 0.95) || 1 };
   }
 
@@ -219,6 +265,13 @@ const Metrics = (() => {
     depth: { label: 'Response depth from the wound edge', unit: U => U.lenU },
     closure: { label: 'Closure rate', unit: U => '% of initial area/' + U.timeU },
     front: { label: 'Front speed per edge', unit: U => U.spdU },
+    frontLoc: { label: 'Local front speed (median of edge windows)', unit: U => U.spdU },
+    frontCV: { label: 'Variation of local front speeds (SD / mean)', unit: () => '' },
+    rough: { label: 'Edge roughness', unit: U => U.lenU },
+    cover: { label: 'First wound region covered at the last time point', unit: () => '%' },
+    auc: { label: 'Mean closure over the movie (area under the curve)', unit: () => '%' },
+    mobil: { label: 'Spread of directed motion into the sheet', unit: U => U.spdU },
+    diverg: { label: 'Sheet expansion rate (divergence)', unit: U => '%/' + U.timeU },
     order: { label: 'Order parameter', unit: () => '' },
     corrLen: { label: 'Velocity correlation length', unit: U => U.lenU },
     alpha: { label: 'MSD exponent', unit: () => '' },
@@ -232,6 +285,7 @@ const Metrics = (() => {
     const c = KEYS[key];
     if (c.track) return M.tracks.length ? med(M.tracks.map(c.track).filter(isFinite)) * c.k(U) : NaN;
     if (key === 'order') return M.order; if (key === 'alpha') return M.alpha; if (key === 'corrLen') return M.corrLen * U.LF;
+    if (key === 'frontLoc') return M.frontLoc * U.LF * U.TF; if (key === 'frontCV') return M.frontCV; if (key === 'rough') return M.rough * U.LF; if (key === 'cover') return M.cover; if (key === 'auc') return M.auc; if (key === 'mobil') return M.mobil ? M.mobil.speed * U.LF * U.TF : NaN; if (key === 'diverg') return M.diverg * 100 * U.TF;
     if (key === 'depth') return M.depth * U.LF; if (key === 'closed') return M.closed; if (key === 't50') return M.t50 / U.TF;
     if (key.startsWith('sig')) { const g = M.signal; if (!g) return NaN; return key === 'sigPeak' ? g.peak : key === 'sigResp' ? g.responders : key === 'sigWave' ? g.wave * U.LF * U.TF : g.lag * (U.dt || 1); }
     if (!M.anyGap || !isFinite(M.slope)) return NaN;
@@ -254,11 +308,26 @@ const Metrics = (() => {
   }
   function csvFrames(R, M, U, meta) {
     const sU = asc(U.spdU), lU = U.um ? 'um' : 'px', k2 = U.LF * U.LF, A = meta.W * meta.H, f = (v, d) => isFinite(v) ? v.toFixed(d) : '';
-    const rows = ['frame,' + (U.hasTime ? 'time_h,' : '') + 'cell_free_area_' + lU + '2,cell_free_pct_of_field,' + (M.width ? 'mean_wound_width_' + lU + ',' : '') + (M.signal ? 'mean_signal,responding_pct,' : '') + 'tracks,mean_speed_' + sU + ',mean_velocity_toward_wound_' + sU + ',order_parameter,cumulative_drift_x_px,cumulative_drift_y_px,drift_source,qc_flags'];
+    const rows = ['frame,' + (U.hasTime ? 'time_h,' : '') + 'cell_free_area_' + lU + '2,cell_free_pct_of_field,' + (M.width ? 'mean_wound_width_' + lU + ',' : '') + (M.edge ? 'wound_width_' + lU + ',wound_width_sd_' + lU + ',edge_roughness_' + lU + ',' : '') + (M.fCover ? 'first_wound_region_covered_pct,' : '') + (M.signal ? 'mean_signal,responding_pct,' : '') + 'tracks,mean_speed_' + sU + ',mean_velocity_toward_wound_' + sU + ',order_parameter,cumulative_drift_x_px,cumulative_drift_y_px,drift_source,qc_flags'];
     for (let t = 0; t < R.T; t++) { const last = t === R.T - 1, flags = M.qc.filter(q => q.frame === t + 1).map(q => q.issue).join('; ');
-      rows.push([t + 1].concat(U.hasTime ? [U.tOf(t).toFixed(4)] : [], [f(M.area[t] * k2, 1), f(M.area[t] / A * 100, 2)], M.width ? [f(M.width[t] * U.LF, 1)] : [], M.signal ? [f(M.signal.fMean[t], 4), f(M.signal.fActive[t], 1)] : [], [M.fTracks[t], last ? '' : f(M.fSpeed[t] * U.LF * U.TF, 4), last ? '' : f(M.fIn[t] * U.LF * U.TF, 4), last ? '' : f(M.fOrder[t], 3), (R.drift[2 * t] * U.scale).toFixed(2), (R.drift[2 * t + 1] * U.scale).toFixed(2), t ? ['none', 'substrate', 'whole_field'][R.driftSrc[t]] : '', '"' + flags + '"']).join(',')); }
+      rows.push([t + 1].concat(U.hasTime ? [U.tOf(t).toFixed(4)] : [], [f(M.area[t] * k2, 1), f(M.area[t] / A * 100, 2)], M.width ? [f(M.width[t] * U.LF, 1)] : [], M.edge ? [f(M.fWidth[t] * U.LF, 1), f(M.fWidthSd[t] * U.LF, 1), f(M.fRough[t] * U.LF, 2)] : [], M.fCover ? [f(M.fCover[t], 1)] : [], M.signal ? [f(M.signal.fMean[t], 4), f(M.signal.fActive[t], 1)] : [], [M.fTracks[t], last ? '' : f(M.fSpeed[t] * U.LF * U.TF, 4), last ? '' : f(M.fIn[t] * U.LF * U.TF, 4), last ? '' : f(M.fOrder[t], 3), (R.drift[2 * t] * U.scale).toFixed(2), (R.drift[2 * t + 1] * U.scale).toFixed(2), t ? ['none', 'substrate', 'whole_field', 'along_the_wound', 'stage_jump_removed'][R.driftSrc[t]] || '' : '', '"' + flags + '"']).join(',')); }
     return rows.join('\n') + '\n';
   }
-  return { fitClosure, halfDepth, med, quant, units, compute, KEYS, movieValue, csvTracks, csvSummary, csvFrames };
+  // local front speeds, one row per window along each edge
+  function csvEdge(M, U) { const sU = asc(U.spdU), lU = U.um ? 'um' : 'px', rows = ['edge,position_along_wound_' + lU + ',window_' + lU + ',front_speed_' + sU + ',r2'];
+    for (const o of (M.edge ? M.edge.local : [])) rows.push([o.side ? 'far' : 'near', (o.at * U.LF).toFixed(1), (M.edge.win * U.LF).toFixed(1), (o.v * U.LF * U.TF).toFixed(4), isFinite(o.r2) ? o.r2.toFixed(3) : ''].join(',')); return rows.join('\n') + '\n'; }
+  /* Tracks in the biotracks layout of the Cell Migration Standardisation Organisation (Gonzalez-Beltran et al. 2020): a tabular data package of
+     objects (one row per position), links (which objects belong to one link) and tracks (which links belong to one track). A patch track neither splits nor merges, so each track is one link. */
+  function biotracks(R, M, U, info) {
+    const obj = ['cmso_object_id,cmso_frame_id,cmso_x_coord,cmso_y_coord'], lnk = ['cmso_link_id,cmso_object_id'], trk = ['cmso_track_id,cmso_link_id']; let id = 0, L = 0;
+    for (const t of M.tracks) { const o = M.off[t.id]; for (let j = 0; j < t.n; j++) { const f = t.t0 + j; obj.push(id + ',' + f + ',' + ((R.X[o + j] - R.drift[2 * f]) * U.LF).toFixed(3) + ',' + ((R.Y[o + j] - R.drift[2 * f + 1]) * U.LF).toFixed(3)); lnk.push(L + ',' + id); id++; } trk.push(L + ',' + L); L++; }
+    const fld = (name, type, description) => ({ name, type, description }), res = (name, path, fields, pk) => ({ name, path, format: 'csv', mediatype: 'text/csv', schema: Object.assign({ fields }, pk ? { primaryKey: pk } : {}) });
+    const pkg = { name: 'cmso_tracks', title: (info && info.title) || 'ScratchTracker tracks', profile: 'tabular-data-package', cmso_spec_version: '0.1', author_institute: (info && info.institute) || '', software: 'ScratchTracker ' + ((info && info.version) || ''),
+      space_unit: U.um ? 'micron' : 'pixel', time_unit: 'frame', frame_interval_min: U.dt || null, coordinates: 'stage drift removed; origin at the top left of the first image', objects_are: M.srcKind === 2 ? 'nuclei' : 'texture patches, which follow the sheet and are not single cells',
+      resources: [res('cmso_objects_table', 'objects.csv', [fld('cmso_object_id', 'integer', 'position of one tracked point in one frame'), fld('cmso_frame_id', 'integer', 'frame, counted from 0'), fld('cmso_x_coord', 'number', 'x'), fld('cmso_y_coord', 'number', 'y')], 'cmso_object_id'),
+        Object.assign(res('cmso_links_table', 'links.csv', [fld('cmso_link_id', 'integer', 'link'), fld('cmso_object_id', 'integer', 'object in the link')]), { schema: { fields: [fld('cmso_link_id', 'integer', 'link'), fld('cmso_object_id', 'integer', 'object in the link')], foreignKeys: [{ fields: 'cmso_object_id', reference: { datapackage: '', resource: 'cmso_objects_table', fields: 'cmso_object_id' } }] } }), res('cmso_tracks_table', 'tracks.csv', [fld('cmso_track_id', 'integer', 'track'), fld('cmso_link_id', 'integer', 'link in the track')])] };
+    return { 'objects.csv': obj.join('\n') + '\n', 'links.csv': lnk.join('\n') + '\n', 'tracks.csv': trk.join('\n') + '\n', 'dp.json': JSON.stringify(pkg, null, 2) };
+  }
+  return { fitClosure, halfDepth, med, quant, units, compute, KEYS, movieValue, csvTracks, csvSummary, csvFrames, csvEdge, biotracks };
 })();
 if (typeof module !== 'undefined') module.exports = Metrics;

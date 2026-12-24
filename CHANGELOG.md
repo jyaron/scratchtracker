@@ -1,5 +1,85 @@
 # Changelog
 
+## 0.34.0
+
+Measures
+- Local front speeds: each wound edge is divided into windows along the wound, the mean edge position in each window
+  is fitted by a straight line against time, and the median over windows is reported with the variation between
+  them (monolayer edge velocimetry, Bobadilla et al. 2019). A table lists every window.
+- Edge roughness, and the starting width of the wound with its variation along the wound.
+- Coverage of the first wound region: the share of the first cell-free zone, moved with the stage, that shows cell
+  texture. It counts single cells that enter the wound ahead of the sheet.
+- Mean closure over the movie, which is the area under the percent-closed curve divided by its duration.
+- Time to half closure is given as not reached when the recording ends before it; the value from the fitted curve is
+  shown beside it as an extrapolation. The comparison lists the movies that did not reach it.
+- Spread of directed motion into the sheet, with the threshold of Zhang et al. (2017).
+- Sheet expansion rate, the median divergence of the mean velocity field outside the first zone.
+
+Outline by hand
+- A box dragged on the movie excludes a region from the cell-free zone and from new tracks, or limits the zone to one
+  region. The regions are applied when the movie is tracked again and are written into the analysis record and
+  the methods paragraph.
+- Wand −: a click on the movie selects the connected area whose texture is like that at the click (a bubble, a
+  smear, a piece of debris) and removes it from the zone for the whole movie.
+- Wand +: a click on bare substrate that the outline missed adds the connected smooth area around it to the zone.
+  The area is grown again in every frame from the same point and is no longer added from the first frame in which
+  cells have reached the point.
+- The reach of a wand (narrow to widest, or automatic) sets how alike in texture a neighboring spot must be to join
+  the selection. The selection is shown on the movie before tracking; undo removes the last correction.
+- A movie with a correction by hand is analyzed twice, with the automatic outline and with the corrected one. The
+  Comparison view has an Outline switch that sets which of the two every chart, table and export uses.
+- "Outline by hand against the automatic outline" in the Comparison view sets the difference between the two
+  analyses against their mean for the selected measure (Bland and Altman 1986) and lists, for every measure, the
+  bias, its 95% interval, the limits of agreement and the largest difference. The limits need three movies.
+- The analysis record, the session file and the methods paragraph carry both analyses and every correction.
+
+Statistics
+- Paired by experiment: when two or more experiments each hold every condition, the conditions are compared within
+  experiments by a two-way analysis of variance without interaction and paired t tests with Holm adjustment.
+- In the plot of single tracks, the shape of each movie's mark shows its experiment.
+- Bar charts for the table of every measure: ticked measures are drawn as condition means with whiskers (SD, SEM or
+  the 95% interval of the mean), the replicates as dots, and a bracket with the adjusted p value over each pair that
+  differs. One click shows none, the significant ones, or all. The charts shown form the panel "Measures by
+  condition" in the Figure view.
+
+Figure view
+- Columns: a panel can be placed below the previous one, so that several charts stand in a column beside a tall
+  panel. Each panel has a Place setting (beside the previous, below the previous, on a new row). While no place has
+  been chosen, tall stills take the next two panels as a column beside them.
+- A panel made of several charts has an Across setting for how many stand side by side.
+- The stills are drawn again at the width the layout gives them, so that their lettering has the figure's text size.
+- The figure is laid out to its printed width at a text size in points. A new figure starts at two columns (183 mm)
+  with 7 pt text. The panels are arranged to fit that width: a row takes as many panels as fit, a set of charts
+  stands fewer across where needed, and the line above the preview warns when the figure is taller than a page.
+  "Automatic" keeps the earlier behavior, in which the size follows the layout.
+- Titles of panels wrap to the width of their panel.
+
+Maps by distance and time
+- The distance axis ends at the last band that holds a value, shared across the conditions of a comparison, and
+  cells without a value are hatched so that they are not read as a low value.
+
+Records and exchange
+- Experiment description: cells, assay, substrate, medium, treatments, proliferation control, microscope and
+  environment, after the minimum information about a cell migration experiment (MIACME). It is written into the
+  analysis record and the session file.
+- The analysis record carries the page settings, and a saved record or session can be applied to the page to repeat
+  an analysis on new movies.
+- Tracks for exchange: objects, links and tracks tables with a descriptor, in the biotracks layout.
+- Command line: `--biotracks` writes the same tables, and local front speeds are written for strip wounds.
+
+Validation
+- Outline benchmark on the 54 manually outlined DA3 images of BBBC019 (SN15): median Dice 0.937 with the default
+  settings. `benchmark/outline_masks.js` writes the masks, and `benchmark/real_data/` holds the per-image results.
+
+Page
+- The page always uses the light theme; the theme button and the dark styles are removed.
+- Even illumination in the Movie view is off until it is switched on. The illumination correction of the analysis,
+  under Tracking, is unchanged.
+
+Fixes
+- The per-frame table named the drift source of steps corrected along the wound, or with a stage jump removed, as
+  undefined.
+
 ## 0.33.4
 
 - The speed map draws nothing at the first image, which has no step before it, and nothing at the step of a stage

@@ -30,3 +30,15 @@ Requirements: Python 3 with numpy, scipy, opencv-python and tifffile; Node.js 18
 
 Limit: the tissue texture is a warped copy of one frame, so cells do not change shape, divide or change
 contrast, and nuclei move exactly with the texture. Errors here are a lower bound on errors in real movies.
+
+## Outline against manual annotation
+
+`outline_masks.js` outlines single photos in the static mode and writes one mask per photo:
+
+    node benchmark/outline_masks.js <folder of TIFF images> <output folder>
+
+It was run on the 54 DIC images of set SN15 of BBBC019 (Zaritsky et al. 2013, doi:10.1186/1471-2105-14-319;
+https://bbbc.broadinstitute.org/BBBC019) with the default settings. The Dice coefficient and the pixel accuracy of
+the cell-free zone against the manual outline are in `real_data/bbbc019_sn15_outline_per_image.csv`, beside the same
+measures for the masks of TScratch, Topman and MultiCellSeg that the benchmark distributes, and
+`real_data/bbbc019_sn15_outline_summary.csv` gives the medians. The images are not redistributed here.

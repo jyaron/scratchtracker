@@ -207,3 +207,65 @@ test('focus flags follow abrupt changes of texture level and ignore a slow trend
   assert.strictEqual(M.base, 5, 'five blurred frames at the start move the baseline to the first sharp frame'); assert.strictEqual(flagged(M), 5, 'and are marked');
   R.sharp = Float32Array.from({ length: n }, (_, t) => (t === 20 ? 0.5 : 1)); M = Metrics.compute(R, { W, H }, { minLen: 4 }); assert.strictEqual(M.base, 0); assert.strictEqual(flagged(M), 1, 'a single blurred frame in the middle is marked');
 });
+
+test('wound edge of a strip that narrows at a known rate: local front speeds, roughness, width, mean closure and coverage', () => {
+  const W = 160, H = 160, b = texture(W, H, 21), frames = []; for (let t = 0; t < 30; t++) frames.push(render(b, W, H, 0.4 * t, 0, null, t + 1));
+  const R = T.runTracking(frames, W, H, { drift: 'none', findGap: false }), n = R.T, mq = R.mq, mw = R.mw, mh = R.mh, cell = mw * mh;
+  R.masks = new Uint8Array(n * cell); R.gapFrac = new Float32Array(n); R.hasGap = new Uint8Array(n); R.gapEnd = 'closed'; R.tex = new Uint8Array(n * cell).fill(1);
+  // a horizontal strip whose two edges each advance by 0.4 mask cells (1.6 px) per frame; no zone is left from frame 20
+  const half = t => Math.round(12 - 0.4 * t);
+  for (let t = 0; t < 20; t++) { let c = 0; for (let y = mh / 2 - half(t); y < mh / 2 + half(t); y++) for (let x = 0; x < mw; x++) { R.masks[t * cell + y * mw + x] = 1; R.tex[t * cell + y * mw + x] = 0; c++; } R.gapFrac[t] = c / cell; R.hasGap[t] = 1; }
+  const M = Metrics.compute(R, { W, H }, { minLen: 4, closeFrac: 0 });
+  assert.strictEqual(M.stripAxis, 'x'); assert.strictEqual(M.edge.local.length, 2 * Math.floor(mw / 10)); close(M.frontLoc, 1.6, 0.12, 'local front speed'); assert.ok(M.frontCV < 0.05); close(M.rough, 0, 1e-6, 'roughness of a straight edge');
+  close(M.width0, 24 * mq, 1e-6, 'starting width'); close(M.width0cv, 0, 1e-9); close(M.front, 1.6, 0.15, 'front speed from area');
+  close(M.fCover[10], (1 - half(10) / 12) * 100, 0.5, 'coverage at frame 10'); assert.strictEqual(M.cover, 100); assert.ok(M.auc > 30 && M.auc < 80); assert.ok(!M.t50Reached === false);
+  close(Metrics.movieValue(M, 'frontLoc', Metrics.units(0.5, 30, 2)), M.frontLoc * 1 * 2, 1e-9); // 0.5 µm/px at scale 2, two frames per hour
+  // a uniform translation neither expands nor contracts the sheet
+  if (isFinite(M.diverg)) close(M.diverg, 0, 0.01, 'divergence');
+  // a rough edge reads rougher, and lines that cross a region excluded by hand are left out
+  for (let t = 0; t < 20; t++) for (let x = 0; x < mw; x += 2) R.masks[t * cell + (mh / 2 - half(t) - 1) * mw + x] = 1;
+  const M2 = Metrics.compute(R, { W, H }, { minLen: 4, closeFrac: 0 }); close(M2.rough, 1, 0.05, 'roughness'); // every other line of one edge lies one mask cell (4 px) out: 2 px root mean square on that edge, none on the other
+  R.params.regions = { exclude: [[0, 0, 0.5, 0.2]], limit: null }; const M3 = Metrics.compute(R, { W, H }, { minLen: 4, closeFrac: 0 }); assert.strictEqual(M3.edge.local.length, Math.floor(mw / 10)); assert.ok(M3.edge.local.every(o => o.at >= W / 2));
+  const bt = Metrics.biotracks(R, M, Metrics.units(0.5, 30, 1), { title: 't', version: 'x' }), nObj = M.tracks.reduce((s, t) => s + t.n, 0);
+  assert.strictEqual(bt['objects.csv'].trim().split('\n').length, nObj + 1); assert.strictEqual(bt['links.csv'].trim().split('\n').length, nObj + 1); assert.strictEqual(bt['tracks.csv'].trim().split('\n').length, M.tracks.length + 1); assert.strictEqual(JSON.parse(bt['dp.json']).resources.length, 3);
+});
+
+test('regions drawn by hand: an excluded region is never zone, and a limit keeps the zone inside one box', () => {
+  const W = 480, H = 320, b = texture(W, H, 21), r = rng(77); for (let i = 0; i < 2600; i++) b.push([r() * W, r() * H, 2 + (i % 3), 60 + (i % 50)]);
+  const f = render(b, W, H, 0, 0, [150, 330], 40), R0 = T.runStatic([f], W, H, {}), mw = R0.mw, mh = R0.mh, count = (R, y0, y1) => { let c = 0; for (let y = y0; y < y1; y++) for (let x = 0; x < mw; x++) c += R.masks[y * mw + x]; return c; };
+  assert.ok(count(R0, 0, mh / 2) > 200 && count(R0, mh / 2, mh) > 200);
+  const R1 = T.runStatic([f], W, H, { regions: { exclude: [[0, 0, 1, 0.5]], limit: null } }); assert.strictEqual(count(R1, 0, mh / 2), 0); assert.strictEqual(count(R1, mh / 2, mh), count(R0, mh / 2, mh)); close(R1.gapFrac[0], count(R1, 0, mh) / (mw * mh), 1e-6);
+  const R2 = T.runStatic([f], W, H, { regions: { exclude: [], limit: [0, 0.5, 1, 1] } }); assert.strictEqual(count(R2, 0, mh / 2), 0); assert.ok(count(R2, mh / 2, mh) > 200);
+  assert.strictEqual(T.regionMasks({}, 10, 10), null);
+});
+
+test('conditions compared within experiments: blocked analysis of variance and paired t tests', () => {
+  const B = Stats.blocked(['a', 'b'], [[1, 2], [2, 4], [3, 5]]), p = B.pairs[0];
+  close(p.diff, 5 / 3, 1e-12); close(p.t, 5, 1e-9); assert.strictEqual(p.df, 2); close(p.raw, 0.037749551, 1e-6); close(B.F, 25, 1e-9); close(B.p, p.raw, 1e-9); close(p.lo, 5 / 3 - 4.302652730 / 3, 1e-5); close(p.hi, 5 / 3 + 4.302652730 / 3, 1e-5);
+  const C = Stats.blocked(['a', 'b', 'c'], [[1, 2, 4], [2, 4, 5], [3, 5, 9], [2, 2, 6]]); assert.strictEqual(C.d1, 2); assert.strictEqual(C.d2, 6); assert.strictEqual(C.pairs.length, 3); assert.ok(C.pairs.every(q => q.p >= q.raw - 1e-12));
+  close(C.F, 19.4516, 0.001); // sums of squares by hand: conditions 33.5 over 2 degrees of freedom, blocks 17.5833, residual 5.1667 over 6
+  assert.strictEqual(Stats.blocked(['a', 'b'], [[1, 2]]), null); assert.strictEqual(Stats.blocked(['a', 'b'], [[1, NaN], [2, 3]]), null);
+});
+
+test('wand: the area of like texture around a click, removed for good or added until cells reach the point', () => {
+  const W = 480, H = 320, b = texture(W, H, 21), r = rng(77); for (let i = 0; i < 2600; i++) b.push([r() * W, r() * H, 2 + (i % 3), 60 + (i % 50)]);
+  const f = render(b, W, H, 0, 0, [150, 330], 40), pyr = T.buildPyr(T.flatField(f, W, H), W, H, 2), tx = T.texEnergy(pyr), mw = tx.mw, mh = tx.mh, inGap = i => { const x = (i % mw) * 4; return x >= 150 && x < 330; };
+  // a click in the gap selects the gap and stays out of the sheet; a click in the sheet stays out of the middle of the gap
+  const g1 = T.wandFill(tx.ef, mw, mh, 0.5, 0.5, 0.5); let n = 0, inside = 0, gapCells = 0; for (let i = 0; i < g1.length; i++) { if (inGap(i)) gapCells++; if (g1[i]) { n++; if (inGap(i)) inside++; } }
+  assert.ok(inside / n > 0.93, 'share of the selection inside the gap ' + inside / n); assert.ok(inside / gapCells > 0.8, 'share of the gap selected ' + inside / gapCells);
+  const g2 = T.wandFill(tx.ef, mw, mh, 0.1, 0.5, 0.5); assert.strictEqual(g2[Math.floor(mh / 2) * mw + Math.floor(mw / 2)], 0); assert.ok(T.wandFill(tx.ef, mw, mh, 0.5, 0.5, 0.25).reduce((a, v) => a + v, 0) <= n);
+  // minus: the photo's zone is gone where the wand selected
+  const R0 = T.runStatic([f], W, H, {}), R1 = T.runStatic([f], W, H, { regions: { exclude: [], limit: null, wands: [{ x: 0.5, y: 0.5, t: 0, sign: -1, tol: 0.5 }] } });
+  assert.ok(R0.gapFrac[0] > 0.25); assert.ok(R1.gapFrac[0] < 0.1 * R0.gapFrac[0], 'zone left after a minus wand: ' + R1.gapFrac[0]);
+  // plus: a zone that was emptied comes back from a click on bare substrate, and a click on cells adds nothing and stops the wand
+  const g = T.gapMask(pyr, 1, null), full = g.mask.reduce((a, v) => a + v, 0); g.mask.fill(0); g.has = false; const stop = [-1, -1];
+  T.addWands(g, [{ x: 0.5, y: 0.5, t: 0, sign: 1, tol: 0.5 }, { x: 0.1, y: 0.5, t: 0, sign: 1, tol: 0.5 }], stop, 7);
+  assert.ok(g.has && g.mask.reduce((a, v) => a + v, 0) > 0.8 * full); assert.deepStrictEqual(stop, [-1, 7]);
+});
+
+test('agreement of two analyses: bias, its interval and the limits of agreement', () => {
+  const s = Stats.blandAltman([10, 12, 9, 14, 11, NaN], [9, 12.5, 8, 12, 11.5, 3]); // differences 1, -0.5, 1, 2, -0.5; the pair with a missing value is left out
+  assert.strictEqual(s.n, 5); close(s.bias, 0.6, 1e-12); close(s.sd, Math.sqrt(4.7 / 4), 1e-12); close(s.lo, 0.6 - 1.96 * Math.sqrt(1.175), 1e-12); close(s.hi, 0.6 + 1.96 * Math.sqrt(1.175), 1e-12);
+  close(s.ciHi - s.bias, 2.776445 * Math.sqrt(1.175 / 5), 1e-5); assert.strictEqual(s.maxAbs, 2);
+  const two = Stats.blandAltman([1, 2], [1, 3]); assert.ok(isNaN(two.lo) && isFinite(two.ciLo)); assert.strictEqual(Stats.blandAltman([NaN], [1]), null);
+});

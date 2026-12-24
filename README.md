@@ -13,6 +13,12 @@ Developed by the Yaron Lab at Arizona State University.
   patches with pyramidal Lucas-Kanade optical flow and a forward-backward check.
 - Outlines the cell-free zone in every frame and reports wound closure, closure rate, front speed, time to half
   closure, time to first contact between the wound edges and time to closure.
+- Reads each wound edge line by line: local front speeds in windows along the edge, edge roughness, and the width
+  of the wound with its variation. Reports coverage of the first wound region, which counts single cells that enter
+  the wound, and the mean closure over the movie.
+- Lets the outline be corrected by hand, with wand clicks that remove or add an area of like texture and boxes that
+  exclude a region or limit the zone, keeps the automatic and the corrected analysis side by side, and reports
+  their agreement.
 - Corrects stage drift using debris fixed to the substrate inside the cell-free zone.
 - Reports per-track speed, directionality, heading and velocity toward the wound; per-frame speed and order
   parameter; velocity correlation length; the mean squared displacement exponent; a mean velocity field; and maps
@@ -20,7 +26,10 @@ Developed by the Yaron Lab at Arizona State University.
 - Optionally tracks nuclei from a fluorescent nuclear marker, alone or beside a label-free channel.
 - Analyzes static photo series, with a few time points and no tracking.
 - Compares conditions across movies with one value per movie or per experiment: one-way ANOVA with Tukey-Kramer,
-  Kruskal-Wallis with Dunn-Holm, or an exact permutation test.
+  Kruskal-Wallis with Dunn-Holm, or an exact permutation test; and within experiments, by paired tests, when each
+  experiment holds every condition.
+- Writes an analysis record with the settings and a description of the experiment (MIACME fields), which can be
+  applied to new movies, and tracks as objects, links and tracks tables (biotracks layout).
 - Exports figures (PNG, SVG), assembled multi-panel figures on shared axes, a lettered figure arranged in a live preview, the numbers
   behind every chart (CSV), tables laid out for GraphPad Prism, overlay movies (MP4, GIF), multi-panel still
   figures, a methods paragraph and a session file.

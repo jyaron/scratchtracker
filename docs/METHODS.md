@@ -49,8 +49,71 @@ in the analysis record alongside the area after this rule.
 initial area per hour. **Front speed per edge** is the rate of area loss divided by twice the wound length, and is
 meant for strip wounds with two advancing edges. **Closure curve shape** is the best of three descriptions of area against time (a constant rate, a
 constant rate after a lag, and an exponential), chosen by the corrected Akaike information criterion (Hurvich
-and Tsai 1989). **Time to half closure** is read from the data, or from the fitted curve when the movie ends
-first.
+and Tsai 1989). **Time to half closure** is read from the data. When the movie ends first it is given as not reached, and the
+value from the fitted curve is shown as an extrapolation; such a movie has no value in a comparison, and the design
+checks name it. **Mean closure over the movie** is the area under the percent-closed curve divided by its duration,
+which uses every frame and every movie; it is comparable between movies of the same length.
+
+## Wound edge
+
+For a wound that spans the field as a strip, the position of each of its two edges is read on every image line
+that the wound crosses, in every frame from the baseline to first contact, with the stage drift across the wound
+taken out. The outline is drawn on a grid of 4 analyzed pixels, which is the resolution of a single position.
+
+- **Local front speed.** Each edge is divided into windows along the wound (40 analyzed pixels by default). In each
+  window the mean edge position is fitted by a straight line against time by least squares, and the slope toward
+  the wound is the local front speed, as in monolayer edge velocimetry (Bobadilla et al. 2019). A window needs a
+  position in at least half of the frames. The movie value is the median over the windows of both edges, and the
+  variation between windows (standard deviation divided by the mean) describes how unevenly the edge advances.
+  Bobadilla et al. chose the window by an objective function and compared conditions on pooled windows; here the
+  window is fixed and conditions are compared with one value per movie.
+- **Edge roughness.** The root-mean-square distance of an edge from a straight line fitted to it along the wound,
+  as the mean of the two edges in each frame and the median over frames.
+- **Starting width.** The mean distance between the two edges in the baseline frame, with its standard deviation
+  along the wound.
+
+Image lines that cross a region excluded by hand, or that lie outside a limit drawn by hand, are left out.
+
+## Coverage of the first wound region
+
+The area of the cell-free zone follows the edge of the sheet. Cells that leave the sheet and enter the wound one by
+one are not part of that edge, and the zone treats a textured patch that is cut off from the sheet as debris.
+Coverage of the first wound region counts them: the zone of the baseline frame is carried along with the stage,
+and in each frame the share of its mask cells whose texture exceeds the threshold of the zone is taken, on a
+lightly smoothed texture map and before any rule about the shape of the zone. The share found in the baseline frame
+itself, which is debris, is taken off, and the result is scaled so that the baseline reads 0 and a fully covered
+region reads 100. A frame is used when at least half of the region is still in the field. This is the quantity that
+plate imagers report as wound confluence (Schmidt et al. 2024). In a sheet that advances without shedding cells it
+agrees with the percent closed.
+
+## Outline by hand
+
+Boxes drawn on the movie correct the outline. An excluded region is never part of the cell-free zone, in any frame,
+and no new track starts in it. A limit is one box outside which no zone is accepted. Both are fixed in the image
+and do not move with the stage. They are applied when the movie is tracked, and their coordinates, as shares of the
+field, are part of the settings in the analysis record.
+
+A wand selects by texture. The local texture energy that defines the zone is taken on a logarithmic scale, after a
+floor at a tenth of the field median, and the selection is the 4-connected set of mask cells that are like the
+clicked spot, whose level is read from the 5 x 5 cells around the click. The reach is the difference allowed on
+that scale: 0.25, 0.5, 0.9 or 1.4, which are factors of about 1.3, 1.6, 2.5 and 4. The automatic setting uses 0.5
+for wand − and 0.9 for wand +.
+
+- Wand − takes cells within the reach of the median level, above or below it, in the frame that was clicked. The
+  selection is removed from the zone in every frame and no new track starts in it.
+- Wand + takes cells up to the reach above the 20th percentile of the neighborhood, starts from its smoothest
+  cell, and closes enclosed holes smaller than 0.4% of the field, so that specks of debris on bare substrate do
+  not break the selection. The selection is grown again in each frame from the same point and joined to the zone.
+  It stops for good at the first frame in which the level around the point reaches the threshold of the zone,
+  which is read as cells having arrived there.
+
+A movie with any correction by hand is tracked twice, once with the automatic outline alone and once with the
+corrections, and both results are kept. The Outline switch in the Comparison view selects which one the charts,
+statistics and exports use. The two are compared, measure by measure, as the difference (by hand minus automatic)
+against the mean of the two (Bland and Altman 1986): the bias is the mean difference, its 95% interval comes from
+the t distribution, and the limits of agreement are the bias ± 1.96 standard deviations of the differences. The
+limits are given for three or more corrected movies. The comparison describes how far a correction moves a
+measure; neither outline is a reference standard.
 
 ## Stage drift
 
@@ -90,6 +153,10 @@ Tracks shorter than a set number of frames (6 by default) are excluded.
 - **Velocity correlation length:** the separation at which the correlation of velocity fluctuations between pairs
   of tracks falls to 1/e (Petitjean et al. 2010).
 - **Mean velocity field:** velocity averaged over the movie on a grid.
+- **Sheet expansion rate:** the median divergence of the mean velocity field over grid cells that lie outside the
+  zone of the baseline frame, by central differences, in percent of area per hour. A sheet that advances by
+  spreading or by cell division gains area; a sheet that moves as a block does not. The measure does not tell
+  spreading from division, and closure in a scratch assay reflects both as well as migration (Jonkman et al. 2014).
 
 ## Distance from the wound edge
 
@@ -102,6 +169,15 @@ Motion is averaged in bands at fixed distances behind the wound edge (12 bands o
 - **Maps by distance and time:** the band averages in each frame, in the manner of the velocity magnitude maps of
   Zaritsky et al. (2012). After the last frame with a cell-free zone, distance is measured from where that zone
   was.
+
+- **Spread of directed motion:** in each band, motion counts as directed at the wound when the mean wound-directed
+  velocity is at least 0.2588 of the mean speed, which corresponds to a heading within 75° of the wound, the
+  threshold of Zhang et al. (2017). The onset in a band is the first of three consecutive frames above it. The
+  distance of each band is fitted against its onset time by least squares, and the slope is the speed at which
+  directed motion spreads into the sheet. It is reported when at least four bands have an onset, the onsets span
+  more than two frames, the slope is positive and R² is at least 0.5. Zhang et al. followed the far end of the
+  directed region frame by frame on a velocity field; the onset per band is used here because it does not depend
+  on a run length in grid units.
 
 ## Healing phases
 
@@ -147,6 +223,15 @@ top (Lord et al. 2020).
 - Kruskal-Wallis (Kruskal and Wallis 1952) with Dunn's pairwise comparisons (Dunn 1964), Holm adjusted
   (Holm 1979).
 - A permutation test, exact where the number of arrangements allows.
+
+### Paired by experiment
+
+When two or more named experiments each hold every condition, the conditions are also compared within
+experiments. Each experiment gives one value per condition, the mean of its movies. A two-way analysis of variance
+without interaction removes the differences between experiments, and each pair of conditions is compared by a
+paired t test on the within-experiment differences, with a 95% interval and Holm adjustment across the pairs
+(Lord et al. 2020 for the design). In the plot of single tracks, the shape of each movie's mark shows its
+experiment.
 
 ### Effect sizes and their intervals
 
@@ -206,15 +291,45 @@ and tests nothing; with few movies the components change when one movie is added
 tracker, the drift correction, the nuclear linking and the static mode. Its README states the
 limits of that benchmark. `benchmark/real_data/` holds results on public movies.
 
+**Outline against manual annotation.** BBBC019 (Zaritsky et al. 2013) holds 54 DIC images of wounded DA3 sheets
+(set SN15) with manual outlines. Each image was outlined in the static mode with the default settings, and the
+cell-free zone was compared with the manual one. The median Dice coefficient was 0.937 (quartiles 0.848 and 0.970)
+and the median pixel accuracy 0.977. On the same images and by the same measure, the masks distributed with the
+benchmark gave a median Dice of 0.911 for MultiCellSeg, 0.856 for TScratch and 0.838 for the method named Topman in
+the benchmark; a second manual annotation of 10 of the images gave 0.954. In 5 images the Dice was below 0.5. In two of them
+no zone was found, with 3% and 4% of the field cell-free, and in the other three the zone took in smooth cells
+beside a wound that was nearly closed (3% to 8% of the field). These are single images, so the rules that follow a
+zone through a movie do not apply to them. `benchmark/outline_masks.js` writes the masks, and the per-image values
+are in `benchmark/real_data/bbbc019_sn15_outline_per_image.csv`.
+
+## Records and exchange
+
+The analysis record (JSON) holds, for every movie, the settings, the calibration, the values and the quality
+control, together with the page settings and a description of the experiment. The description has the fields of
+the minimum information about a cell migration experiment, MIACME 1.1 (Gonzalez-Beltran et al. 2020): cells, assay,
+substrate, medium, treatments, proliferation control, microscope and environment, as free text; pixel size, frame
+interval and frame count are taken from the movies. A record or a session file can be applied to the page, which
+sets the settings and the description for a new analysis.
+
+Tracks can be written in the biotracks layout of the same standard: a tabular data package of three tables,
+objects (one row per position, with frame and coordinates), links (the objects of each link) and tracks (the links
+of each track), with a JSON descriptor. A track here has one link, since patches neither divide nor merge.
+Coordinates have the stage drift removed. The descriptor states that label-free tracks follow texture patches and
+not single cells.
+
 ## References
 
+- Bland JM, Altman DG. Statistical methods for assessing agreement between two methods of clinical measurement. Lancet. 1986;327(8476):307-310. doi:10.1016/S0140-6736(86)90837-8
+- Bobadilla AVP, Arévalo J, Sarró E, Byrne HM, Maini PK, Carraro T, Balocco S, Meseguer A, Alarcón T. In vitro cell migration quantification method for scratch assays. J R Soc Interface. 2019;16(151):20180709. doi:10.1098/rsif.2018.0709
 - Bouguet JY. Pyramidal implementation of the Lucas Kanade feature tracker: description of the algorithm. Intel Corporation, Microprocessor Research Labs; 2001.
 - Cliff N. Dominance statistics: ordinal analyses to answer ordinal questions. Psychol Bull. 1993;114(3):494-509. doi:10.1037/0033-2909.114.3.494
 - Dunn OJ. Multiple comparisons using rank sums. Technometrics. 1964;6(3):241-252. doi:10.1080/00401706.1964.10490181
+- Gonzalez-Beltran AN, Masuzzo P, Ampe C, Bakker GJ, Besson S, Eibl RH, et al. Community standards for open cell migration data. GigaScience. 2020;9(5):giaa041. doi:10.1093/gigascience/giaa041
 - Hedges LV. Distribution theory for Glass's estimator of effect size and related estimators. J Educ Stat. 1981;6(2):107-128. doi:10.3102/10769986006002107
 - Holm S. A simple sequentially rejective multiple test procedure. Scand J Stat. 1979;6(2):65-70.
 - Hotelling H. Analysis of a complex of statistical variables into principal components. J Educ Psychol. 1933;24(6):417-441. doi:10.1037/h0071325
 - Hurvich CM, Tsai CL. Regression and time series model selection in small samples. Biometrika. 1989;76(2):297-307. doi:10.1093/biomet/76.2.297
+- Jonkman JEN, Cathcart JA, Xu F, Bartolini ME, Amon JE, Stevens KM, Colarusso P. An introduction to the wound healing assay using live-cell microscopy. Cell Adh Migr. 2014;8(5):440-451. doi:10.4161/cam.36224
 - Kalal Z, Mikolajczyk K, Matas J. Forward-backward error: automatic detection of tracking failures. 20th International Conference on Pattern Recognition. 2010:2756-2759. doi:10.1109/ICPR.2010.675
 - Kramer CY. Extension of multiple range tests to group means with unequal numbers of replications. Biometrics. 1956;12(3):307. doi:10.2307/3001469
 - Kruskal WH, Wallis WA. Use of ranks in one-criterion variance analysis. J Am Stat Assoc. 1952;47(260):583-621. doi:10.1080/01621459.1952.10483441
@@ -224,8 +339,11 @@ limits of that benchmark. `benchmark/real_data/` holds results on public movies.
 - Otsu N. A threshold selection method from gray-level histograms. IEEE Trans Syst Man Cybern. 1979;9(1):62-66. doi:10.1109/TSMC.1979.4310076
 - Pearson K. On lines and planes of closest fit to systems of points in space. Philos Mag. 1901;2(11):559-572. doi:10.1080/14786440109462720
 - Petitjean L, Reffay M, Grasland-Mongrain E, Poujade M, Ladoux B, Buguin A, Silberzan P. Velocity fields in a collectively migrating epithelium. Biophys J. 2010;98(9):1790-1800. doi:10.1016/j.bpj.2010.01.030
+- Schmidt K, Lerm D, Schmidt A, Dickel N, Fiedler J, Thum T, Kunz M. Automated high-throughput live cell monitoring of scratch wound closure. Biomed Eng Comput Biol. 2024;15:11795972241295619. doi:10.1177/11795972241295619
 - Sen PK. Estimates of the regression coefficient based on Kendall’s tau. J Am Stat Assoc. 1968;63(324):1379-1389. doi:10.1080/01621459.1968.10480934
 - Shi J, Tomasi C. Good features to track. Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition. 1994:593-600. doi:10.1109/CVPR.1994.323794
 - Vicsek T, Czirók A, Ben-Jacob E, Cohen I, Shochet O. Novel type of phase transition in a system of self-driven particles. Phys Rev Lett. 1995;75(6):1226-1229. doi:10.1103/PhysRevLett.75.1226
 - Welch BL. The generalization of 'Student's' problem when several different population variances are involved. Biometrika. 1947;34(1-2):28-35. doi:10.1093/biomet/34.1-2.28
+- Zaritsky A, Manor N, Wolf L, Ben-Jacob E, Tsarfaty I. Benchmark for multi-cellular segmentation of bright field microscopy images. BMC Bioinformatics. 2013;14:319. doi:10.1186/1471-2105-14-319
 - Zaritsky A, Natan S, Ben-Jacob E, Tsarfaty I. Emergence of HGF/SF-induced coordinated cellular motility. PLoS ONE. 2012;7(9):e44671. doi:10.1371/journal.pone.0044671
+- Zhang Y, Xu G, Lee RM, Zhu Z, Wu J, Liao S, Zhang G, Sun Y, Mogilner A, Losert W, Pan T, Lin F, Xu Z, Zhao M. Collective cell migration has distinct directionality and speed dynamics. Cell Mol Life Sci. 2017;74(20):3841-3850. doi:10.1007/s00018-017-2553-6

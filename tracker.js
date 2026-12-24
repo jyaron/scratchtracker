@@ -278,12 +278,33 @@ function components(m, w, h, val) { // 4-connected components of cells equal to 
 
 /* ---------- cell-free zone ---------- */
 const MQ = 4; // mask cell = MQ x MQ processing pixels
+/* Texture energy per mask cell, one pyramid level down: e is the raw mean gradient magnitude and ef a lightly smoothed copy. */
+function texEnergy(pyr) {
+  const W = pyr[0].w, H = pyr[0].h, mw = Math.floor(W / MQ), mh = Math.floor(H / MQ), L = pyr[1] || pyr[0], q = pyr[1] ? MQ >> 1 : MQ, w = L.w;
+  const e = new Float32Array(mw * mh);
+  for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) { let a = 0; for (let j = 0; j < q; j++) { const r = Math.min(L.h - 1, y * q + j) * w; for (let i = 0; i < q; i++) { const c = r + Math.min(w - 1, x * q + i); a += Math.abs(L.Ix[c]) + Math.abs(L.Iy[c]); } } e[y * mw + x] = a / (q * q); }
+  return { e, ef: boxBlur(e, mw, mh, 1), mw, mh };
+}
+/* Wand: the connected mask cells around a clicked point whose texture is like that at the point. Texture is compared on a logarithmic scale, after the
+   same floor that the zone uses (a tenth of the field median); tol is the difference allowed (0.5 is a factor of about 1.6). x and y are shares of the field.
+   The level of the clicked spot is read from the 5 x 5 cells around it, so that a single odd cell does not set it.
+   A minus wand (sign < 0, or none) takes cells within tol of the median level on either side: a smooth patch, or a textured piece of debris.
+   A plus wand (sign > 0) is for bare substrate: the level is the 20th percentile of the neighborhood, cells up to tol above it are taken, the fill starts from
+   the smoothest cell of the neighborhood, and small holes left by debris are closed. Returns the mask, with .seed (clicked cell), .ref (level used) and .fl. */
+function wandFill(ef, mw, mh, x, y, tol, sign) {
+  const s = Float32Array.from(ef).sort(), fl = Math.max(1e-9, 0.1 * s[s.length >> 1]), lv = i => Math.log(Math.max(ef[i], fl)), sx = Math.max(0, Math.min(mw - 1, Math.floor(x * mw))), sy = Math.max(0, Math.min(mh - 1, Math.floor(y * mh))), seed = sy * mw + sx, plus = sign > 0;
+  const nb = []; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const xx = sx + i, yy = sy + j; if (xx >= 0 && xx < mw && yy >= 0 && yy < mh) nb.push([lv(yy * mw + xx), yy * mw + xx]); } nb.sort((a, b) => a[0] - b[0]);
+  const T = tol > 0 ? tol : 0.5, ref = plus ? nb[Math.floor(nb.length * 0.2)][0] : nb[nb.length >> 1][0], start = plus ? nb[0][1] : seed, okc = k => (plus ? lv(k) <= ref + T : Math.abs(lv(k) - ref) <= T);
+  const out = new Uint8Array(mw * mh), st = [start]; out[start] = 1;
+  while (st.length) { const i = st.pop(), cx = i % mw, cy = (i / mw) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = cx + dx, yy = cy + dy; if (xx < 0 || xx >= mw || yy < 0 || yy >= mh) continue; const k = yy * mw + xx; if (out[k] || !okc(k)) continue; out[k] = 1; st.push(k); } }
+  if (plus) { const c = components(out, mw, mh, 0), edge = new Uint8Array(c.sizes.length), minIsl = 0.004 * mw * mh; for (let xx = 0; xx < mw; xx++) { if (!out[xx]) edge[c.lab[xx]] = 1; const k = (mh - 1) * mw + xx; if (!out[k]) edge[c.lab[k]] = 1; } for (let yy = 0; yy < mh; yy++) { const a = yy * mw, b = a + mw - 1; if (!out[a]) edge[c.lab[a]] = 1; if (!out[b]) edge[c.lab[b]] = 1; }
+    for (let i = 0; i < out.length; i++) if (!out[i] && !edge[c.lab[i]] && c.sizes[c.lab[i]] < minIsl) out[i] = 1; }
+  out.seed = seed; out.ref = ref; out.fl = fl; return out;
+}
 function gapMask(pyr, sens, prev, shrink, env, cap, sat, held) {
   // texture energy is measured one pyramid level down, where camera noise is largely averaged out but cell-scale texture survives
   const W = pyr[0].w, H = pyr[0].h, mw = Math.floor(W / MQ), mh = Math.floor(H / MQ), L = pyr[1] || pyr[0], q = pyr[1] ? MQ >> 1 : MQ, w = L.w;
-  let e = new Float32Array(mw * mh);
-  for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) { let a = 0; for (let j = 0; j < q; j++) { const r = Math.min(L.h - 1, y * q + j) * w; for (let i = 0; i < q; i++) { const c = r + Math.min(w - 1, x * q + i); a += Math.abs(L.Ix[c]) + Math.abs(L.Iy[c]); } } e[y * mw + x] = a / (q * q); }
-  const ef = boxBlur(e, mw, mh, 1); // lightly smoothed copy, used at the end to place the edge
+  const tx0 = texEnergy(pyr); let e = tx0.e; const ef = tx0.ef; // ef is the lightly smoothed copy, used at the end to place the edge
   e = boxBlur(boxBlur(e, mw, mh, 3), mw, mh, 3);
   // saturated or featureless patches have almost no texture at all; left alone they form a class of their own and the cut falls between them and
   // ordinary bare substrate. Values under a tenth of the field median are raised to it.
@@ -304,7 +325,9 @@ function gapMask(pyr, sens, prev, shrink, env, cap, sat, held) {
   let m = new Uint8Array(mw * mh);
   for (let i = 0; i < e.length; i++) { if (e[i] < cut) m[i] = 1; if (e[i] < otsu) { lo += e[i]; nlo++; } else { hi += e[i]; nhi++; } }
   const contrast = nlo && nhi ? (hi / nhi) / Math.max(1e-6, lo / nlo) : 1;
-  const empty = { mw, mh, mask: new Uint8Array(mw * mh), inner: new Uint8Array(mw * mh), frac: 0, has: false, eta, contrast, cut: cut0 / lvl, lvl };
+  // cells by texture alone, on the fine map and before any rule about the shape of the zone: 1 where a mask cell carries cell-scale texture
+  const tex = new Uint8Array(mw * mh); for (let i = 0; i < tex.length; i++) if (ef[i] >= cut) tex[i] = 1;
+  const empty = { mw, mh, mask: new Uint8Array(mw * mh), inner: new Uint8Array(mw * mh), frac: 0, has: false, eta, contrast, cut: cut0 / lvl, lvl, tex, ef, cutAbs: cut };
   // no clearly flat region: treat the field as confluent. A zone that is already being followed needs less contrast to continue than a new one needs to start.
   if (contrast < (prev && shrink ? 1.5 : 2.0)) return empty;
   // a wound closes: flat, texture-poor cells must not join the zone, so it stays inside where it was over the last 10 frames (prev, widened by 2 mask cells)
@@ -328,7 +351,29 @@ function gapMask(pyr, sens, prev, shrink, env, cap, sat, held) {
   let area = 0; for (let i = 0; i < m.length; i++) area += m[i];
   const frac = area / m.length;
   if (frac < (prev ? 0.002 : 0.01) || frac > 0.97) return empty;
-  return { mw, mh, mask: m, inner: morph(m, mw, mh, 6, true), frac, has: true, eta, contrast, cut: cut0 / lvl, lvl };
+  return { mw, mh, mask: m, inner: morph(m, mw, mh, 6, true), frac, has: true, eta, contrast, cut: cut0 / lvl, lvl, tex, ef, cutAbs: cut };
+}
+/* Regions drawn by the user, as [x0, y0, x1, y1] in shares of the field: P.regions.exclude is a list of regions left out of the zone and of new tracks,
+   and P.regions.limit is one region outside which no zone is accepted. Returns null when there are none. */
+function regionMasks(P, mw, mh) {
+  const rg = P && P.regions; if (!rg || (!(rg.exclude && rg.exclude.length) && !rg.limit)) return null;
+  const off = new Uint8Array(mw * mh), box = r => [Math.max(0, Math.floor(Math.min(r[0], r[2]) * mw)), Math.max(0, Math.floor(Math.min(r[1], r[3]) * mh)), Math.min(mw, Math.ceil(Math.max(r[0], r[2]) * mw)), Math.min(mh, Math.ceil(Math.max(r[1], r[3]) * mh))];
+  if (rg.limit) { const [a, b, c, d] = box(rg.limit); for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) if (x < a || x >= c || y < b || y >= d) off[y * mw + x] = 2; }
+  for (const r of rg.exclude || []) { const [a, b, c, d] = box(r); for (let y = b; y < d; y++) for (let x = a; x < c; x++) off[y * mw + x] = 1; }
+  return off; // 1 = excluded region, 2 = outside the limit
+}
+/* Plus wands (P.regions.wands with sign > 0) add to the zone in every frame: the area is grown again from the clicked point on that frame's texture.
+   A plus wand stops for good at the first frame in which its clicked point shows cell texture; stop[k] then holds that frame. */
+function addWands(g, wands, stop, t, onlyT) {
+  if (!wands || !g.ef) return g; let ch = false;
+  wands.forEach((w, k) => { if (!(w.sign > 0) || stop[k] >= 0 || (onlyT && (w.t | 0) !== t)) return; const f = wandFill(g.ef, g.mw, g.mh, w.x, w.y, w.tol, 1); if (f.ref >= Math.log(Math.max(g.cutAbs, f.fl))) { if (!onlyT) stop[k] = t; return; } for (let i = 0; i < f.length; i++) if (f[i] && !g.mask[i]) { g.mask[i] = 1; ch = true; } });
+  if (ch) { let a = 0; for (let i = 0; i < g.mask.length; i++) a += g.mask[i]; g.frac = a / g.mask.length; g.has = g.frac >= 0.002; if (g.has) g.inner = morph(g.mask, g.mw, g.mh, 6, true); for (let i = 0; i < g.mask.length; i++) if (g.mask[i]) g.tex[i] = 0; }
+  return g;
+}
+function clipZone(g, off) {
+  if (!off || !g.has) return g; if (!g.mask.some(v => v)) return g; const m = g.mask; let area = 0; for (let i = 0; i < m.length; i++) { if (off[i]) m[i] = 0; area += m[i]; }
+  g.frac = area / m.length; if (g.frac < 0.002) { g.has = false; g.frac = 0; g.inner = new Uint8Array(m.length); } else g.inner = morph(m, g.mw, g.mh, 6, true);
+  return g;
 }
 
 /* ---------- feature detection ---------- */
@@ -406,7 +451,11 @@ function runTracking(frames, W, H, params, progress, nucFrames, sigFrames) {
   let prevMask = null, miss = 0, gapDone = false, gapEnd = '';
   // the zone also stays inside its extent over the first 5 frames in which it was found (widened by 6 mask cells for edge retraction, and moved with the stage)
   // splits up to 32 cells across in that extent are bridged, since a corrupt early frame can cut the zone in two
-  let envN = 0, envAcc = null, env0 = null, cutCap = 0; const last = [], cuts = [];
+  let envN = 0, envAcc = null, env0 = null, cutCap = 0; const last = [], cuts = []; let regOff = regionMasks(P, noGap.mw, noGap.mh);
+  // minus wands are worked out once, on the frame that was clicked, and then hold for the whole movie like an excluded box
+  const wands = P.regions && P.regions.wands && P.regions.wands.length ? P.regions.wands : null, wandStop = wands ? wands.map(() => -1) : [];
+  if (wands) for (const w of wands) { if (w.sign > 0) continue; const tx = texEnergy(buildPyr(P.flatField ? flatField(frames[Math.max(0, Math.min(T - 1, w.t | 0))], W, H) : frames[Math.max(0, Math.min(T - 1, w.t | 0))], W, H, 2)), f = wandFill(tx.ef, tx.mw, tx.mh, w.x, w.y, w.tol); if (!regOff) regOff = new Uint8Array(f.length); for (let i = 0; i < f.length; i++) if (f[i]) regOff[i] = 1; }
+  const plusAlive = () => !!wands && wands.some((w, k) => w.sign > 0 && wandStop[k] < 0);
   const satOf = f => { const w = noGap.mw, h = noGap.mh, o = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let n = 0; for (let j = 0; j < MQ; j++) for (let i = 0; i < MQ; i++) { const v = f[(y * MQ + j) * W + x * MQ + i]; if (v <= 1 || v >= 254) n++; } if (n >= MQ * MQ - 1) o[y * w + x] = 1; } return o; };
   const gapOf = (pyr, t) => { if (!P.findGap || gapDone) return noGap; let env = null;
     if (env0) { const sx = Math.round(drift[2 * t] / MQ), sy = Math.round(drift[2 * t + 1] / MQ), w = noGap.mw, h = noGap.mh; env = new Uint8Array(w * h);
@@ -414,9 +463,9 @@ function runTracking(frames, W, H, params, progress, nucFrames, sigFrames) {
       for (let y = 0; y < h; y++) { const yy = Math.min(h - 1, Math.max(0, y - sy)); for (let x = 0; x < w; x++) { const xx = Math.min(w - 1, Math.max(0, x - sx)); env[y * w + x] = env0[yy * w + xx]; } } }
     // the limit is the union of the last 10 zones
     let pm = prevMask; if (P.gapShrink && last.length > 1) { pm = new Uint8Array(prevMask.length); for (const q of last) for (let i = 0; i < pm.length; i++) pm[i] |= q[i]; }
-    const g = gapMask(pyr, P.gapSens, pm, P.gapShrink, env, P.gapShrink ? cutCap : 0, P.gapShrink && prevMask ? satOf(frames[t]) : null, prevMask);
+    const g = clipZone(addWands(gapMask(pyr, P.gapSens, pm, P.gapShrink, env, P.gapShrink ? cutCap : 0, P.gapShrink && prevMask ? satOf(frames[t]) : null, prevMask), wands, wandStop, t), regOff);
     if (g.has && P.gapShrink && !env0) { if (!envAcc) envAcc = new Uint8Array(g.mask.length); for (let i = 0; i < envAcc.length; i++) envAcc[i] |= g.mask[i]; cuts.push(g.cut); if (++envN >= 5) { cutCap = 1.15 * median(cuts); const c = 16; env0 = morph(morph(morph(envAcc, noGap.mw, noGap.mh, 6 + c, false), noGap.mw, noGap.mh, c, true), noGap.mw, noGap.mh, 0, false); } }
-    if (g.has) { prevMask = g.mask; miss = 0; last.push(g.mask); if (last.length > 10) last.shift(); } else if (P.gapShrink && ++miss >= (prevMask ? 3 : 5)) { gapDone = true; gapEnd = prevMask ? 'closed' : 'absent'; }
+    if (g.has) { prevMask = g.mask; miss = 0; last.push(g.mask); if (last.length > 10) last.shift(); } else if (P.gapShrink && ++miss >= (prevMask ? 3 : 5) && !plusAlive()) { gapDone = true; gapEnd = prevMask ? 'closed' : 'absent'; }
     return g; };
   const FF = f => P.flatField ? flatField(f, W, H) : f;
   let pyrA = buildPyr(FF(frames[0]), W, H, levels), gap = gapOf(pyrA, 0);
@@ -424,10 +473,11 @@ function runTracking(frames, W, H, params, progress, nucFrames, sigFrames) {
   const drift = new Float32Array(2 * T), driftSrc = new Uint8Array(T), nRef = new Int32Array(T), nAct = new Int32Array(T), refBad = new Uint8Array(T), jump = new Uint8Array(T), shiftHist = [];
   // which way a zone that spans the field runs: 'y' when it reaches the top and the bottom of the image, 'x' when it reaches the left and the right, null otherwise
   const stripAxisOf = (m, w, h) => { let x0 = w, x1 = -1, y0 = h, y1 = -1; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (m[y * w + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } if (x1 < 0) return null; const vy = y0 <= 0.15 * h && y1 >= 0.85 * h - 1, vx = x0 <= 0.15 * w && x1 >= 0.85 * w - 1, fy = (y1 - y0 + 1) / h, fx = (x1 - x0 + 1) / w; return vy && (!vx || fy >= fx + 0.1) ? 'y' : vx && (!vy || fx >= fy + 0.1) ? 'x' : null; }; // a wide wound can come near all four borders: its axis is then the direction it covers more fully // within 15% of both borders counts as reaching them, since the zone is held in the coordinates of the first frame and drift moves its ends out of view
-  const sharp = new Float32Array(T); const saveGap = t => { sharp[t] = gap.lvl || 0; if (gap.has) { masks.set(gap.mask, t * mw * mh); gapFrac[t] = gap.frac; hasGap[t] = 1; } };
+  const tex = new Uint8Array(mw * mh * T).fill(1); // texture map per frame; all 1 once the zone is no longer looked for
+  const sharp = new Float32Array(T); const saveGap = t => { sharp[t] = gap.lvl || 0; if (gap.tex) tex.set(gap.tex, t * mw * mh); if (gap.has) { masks.set(gap.mask, t * mw * mh); gapFrac[t] = gap.frac; hasGap[t] = 1; } };
   saveGap(0);
   const tracks = []; let active = [];
-  const born = (list, t) => { for (const f of list) { const tr = { kind: f.kind, t0: t, x: f.x, y: f.y, xs: [f.x], ys: [f.y], fl: [0], coast: 0 }; tracks.push(tr); active.push(tr); } };
+  const born = (list, t) => { for (const f of list) { if (regOff && regOff[Math.min(mh - 1, Math.floor(f.y / MQ)) * mw + Math.min(mw - 1, Math.floor(f.x / MQ))] === 1) continue; const tr = { kind: f.kind, t0: t, x: f.x, y: f.y, xs: [f.x], ys: [f.y], fl: [0], coast: 0 }; tracks.push(tr); active.push(tr); } };
   born(detect(pyrA, gap, active, P, { cell: 0, ref: 0 }), 0);
   nAct[0] = active.filter(a => !a.kind).length;
   const useNuc = !!(nucFrames && nucFrames.length === T), nNuc = new Int32Array(T), fmean = new Float32Array(T); let nucActive = [];
@@ -524,7 +574,7 @@ function runTracking(frames, W, H, params, progress, nucFrames, sigFrames) {
   }
   const X = new Float32Array(np), Y = new Float32Array(np), FL = new Uint8Array(np), t0 = new Int32Array(good.length), len = new Int32Array(good.length), kind = new Uint8Array(good.length);
   let o = 0; good.forEach((tr, i) => { t0[i] = tr.t0; len[i] = tr.xs.length; kind[i] = tr.kind; X.set(tr.xs, o); Y.set(tr.ys, o); FL.set(tr.fl, o); o += tr.xs.length; });
-  return { X, Y, FL, SIG, sigBg, sigSd, hasSig, sigType, t0, len, kind, drift, driftSrc, refBad, jump, nRef, nAct, nNuc, fmean, hasNuc: useNuc, masks, mw, mh, mq: MQ, gapFrac, hasGap, gapEnd, sharp, W, H, T, params: P, why };
+  return { X, Y, FL, SIG, sigBg, sigSd, hasSig, sigType, t0, len, kind, drift, driftSrc, refBad, jump, nRef, nAct, nNuc, fmean, hasNuc: useNuc, masks, tex, wandStop, off: regOff, mw, mh, mq: MQ, gapFrac, hasGap, gapEnd, sharp, W, H, T, params: P, why };
 }
 
 /* ---------- static photo series: wound outline only, no tracking ---------- */
@@ -561,9 +611,11 @@ function runSignal(frames, W, H, params, progress, sigFrames) {
 
 function runStatic(frames, W, H, params, progress) {
   const P = Object.assign({ gapSens: 1.0 }, params, { static: true, drift: 'none' }), T = frames.length, mw = Math.floor(W / MQ), mh = Math.floor(H / MQ);
-  const masks = new Uint8Array(mw * mh * T), gapFrac = new Float32Array(T), hasGap = new Uint8Array(T), fmean = new Float32Array(T), width = new Float32Array(T).fill(NaN);
+  const masks = new Uint8Array(mw * mh * T), gapFrac = new Float32Array(T), hasGap = new Uint8Array(T), fmean = new Float32Array(T), width = new Float32Array(T).fill(NaN), regOff = regionMasks(P, mw, mh), wands = P.regions && P.regions.wands && P.regions.wands.length ? P.regions.wands : null;
   for (let t = 0; t < T; t++) {
-    const g = gapMask(buildPyr(P.flatField === false ? frames[t] : flatField(frames[t], W, H), W, H, 2), P.gapSens, null); // every photo is segmented on its own: the field of view may differ between time points
+    let off = regOff; const g0 = addWands(gapMask(buildPyr(P.flatField === false ? frames[t] : flatField(frames[t], W, H), W, H, 2), P.gapSens, null), wands, [], t, true);
+    if (wands) for (const w of wands) { if (w.sign > 0 || (w.t | 0) !== t || !g0.ef) continue; const f = wandFill(g0.ef, mw, mh, w.x, w.y, w.tol); off = off ? off.slice() : new Uint8Array(f.length); for (let i = 0; i < f.length; i++) if (f[i]) off[i] = 1; }
+    const g = clipZone(g0, off); // every photo is segmented on its own: the field of view may differ between time points
     let a = 0; for (let i = 0; i < frames[t].length; i += 17) a += frames[t][i]; fmean[t] = a / Math.ceil(frames[t].length / 17);
     if (g.has) { masks.set(g.mask, t * mw * mh); gapFrac[t] = g.frac; hasGap[t] = 1;
       const m = g.mask; let cx = 0, cy = 0, c = 0; for (let i = 0; i < m.length; i++) if (m[i]) { cx += i % mw; cy += (i / mw) | 0; c++; } cx /= c; cy /= c;
@@ -630,8 +682,9 @@ if (IS_WORKER) {
         const res = m.params.signalOnly ? runSignal(frames, W, H, m.params, prog, sig.length ? sig : null) : m.params.static ? runStatic(frames, W, H, m.params, prog) : runTracking(frames, W, H, m.params, prog, m.params.useNuc && nuc.length ? nuc : null, m.params.useSig && sig.length ? sig : null);
         self.postMessage({ type: 'result', res }, [res.masks.buffer]);
       }
+      else if (m.type === 'wand') { const f = frames[Math.max(0, Math.min(frames.length - 1, m.t | 0))]; if (!f) throw new Error('the images of this movie are not loaded'); const tx = texEnergy(buildPyr(m.flatField === false ? f : flatField(f, W, H), W, H, 2)), mk = wandFill(tx.ef, tx.mw, tx.mh, m.x, m.y, m.tol, m.sign); self.postMessage({ type: 'result', res: { mask: mk, mw: tx.mw, mh: tx.mh } }); }
     } catch (e) { self.postMessage({ type: 'error', message: String(e && e.message || e) }); }
   };
 } else if (typeof module !== 'undefined') {
-  module.exports = { rotateFrame, flatField, runSignal, runStatic, boxDownF, decodeGIF, decodeTIFF, tiffMeta, parseAVI, aviRawFrame, detectNuclei, normalizePages, buildPyr, gapMask, runTracking, lk, boxDown, pickScale };
+  module.exports = { regionMasks, texEnergy, wandFill, addWands, rotateFrame, flatField, runSignal, runStatic, boxDownF, decodeGIF, decodeTIFF, tiffMeta, parseAVI, aviRawFrame, detectNuclei, normalizePages, buildPyr, gapMask, runTracking, lk, boxDown, pickScale };
 }

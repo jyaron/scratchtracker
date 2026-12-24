@@ -7,7 +7,7 @@
 const fs = require('fs'), path = require('path');
 const T = require('./tracker.js'), Metrics = require('./metrics.js');
 const VERSION = require('./package.json').version;
-function args(argv) { const o = { files: [] }, flags = ['static', 'signal-only', 'experimental-signal']; for (let i = 0; i < argv.length; i++) { const a = argv[i]; if (a.startsWith('--')) { const k = a.slice(2); o[k] = flags.includes(k) ? true : argv[++i]; } else o.files.push(a); } return o; }
+function args(argv) { const o = { files: [] }, flags = ['static', 'signal-only', 'experimental-signal', 'biotracks']; for (let i = 0; i < argv.length; i++) { const a = argv[i]; if (a.startsWith('--')) { const k = a.slice(2); o[k] = flags.includes(k) ? true : argv[++i]; } else o.files.push(a); } return o; }
 function loadMovie(file, opt) {
   const b = fs.readFileSync(file), ext = path.extname(file).toLowerCase(), info = { nC: 1, umpx: null, dtmin: null, metaSource: '' };
   let frames = [], nuc = [], sig = [], W = 0, H = 0;
@@ -37,7 +37,7 @@ function run(file, opt) {
   const values = {}; for (const k of Object.keys(Metrics.KEYS)) { const v = Metrics.movieValue(M, k, U); values[k] = { value: isFinite(v) ? +v.toPrecision(6) : null, unit: Metrics.KEYS[k].unit(U) }; }
   const summary = { tool: 'scratchtracker', version: VERSION, file: path.basename(file), frames: res.T, width_px: mv.srcW, height_px: mv.srcH, analysis_scale: mv.scale, channels: mv.info.nC,
     calibration: { um_per_px: U.um || null, min_per_frame: U.dt || null, source: opt.um != null || opt.dt != null ? 'command line' : mv.info.metaSource || 'none' },
-    mode: opt.static ? 'static photo series' : 'time-lapse', times_h: times, parameters: res.params, statistics_from: opt.static ? 'wound outline only' : M.srcKind === 2 ? 'nuclei' : 'texture patches', tracks_analyzed: M.tracks.length, values,
+    mode: opt.static ? 'static photo series' : 'time-lapse', times_h: times, parameters: res.params, half_closure_reached: M.anyGap ? !!M.t50Reached : null, spread_of_directed_motion_note: M.mobil && M.mobil.why ? M.mobil.why : null, statistics_from: opt.static ? 'wound outline only' : M.srcKind === 2 ? 'nuclei' : 'texture patches', tracks_analyzed: M.tracks.length, values,
     closure_fit: M.fit && { best_model: M.fit.best.name, time_unit: U.hasTime ? 'h' : 'frame', models: M.fit.models.map(m => ({ name: m.name, rate_per_time: +(m.k * U.TF).toPrecision(5), lag: +(m.lag / U.TF).toPrecision(5), half_closure_time: isFinite(m.t50) ? +(m.t50 / U.TF).toPrecision(5) : null, r2: +m.r2.toFixed(4), aicc: +m.aicc.toFixed(2) })) },
     signal: M.signal && { type: M.signal.type, tracks: M.signal.tracks, median_peak: +M.signal.peak.toFixed(4), responders_pct: +M.signal.responders.toFixed(2), wave_speed: isFinite(M.signal.wave) ? +(M.signal.wave * U.LF * U.TF).toPrecision(5) : null, wave_speed_unit: U.spdU, wave_fit_r2: isFinite(M.signal.waveR2) ? +M.signal.waveR2.toFixed(3) : null, lead_over_motion_frames: isFinite(M.signal.lag) ? M.signal.lag : null, correlation_at_that_lag: isFinite(M.signal.corr) ? +M.signal.corr.toFixed(3) : null },
     patch_nucleus_agreement: M.agreement && { steps_compared: M.agreement.n, median_difference_px: +M.agreement.medDiff.toFixed(3), median_nuclear_step_px: +M.agreement.medStep.toFixed(3), correlation: +M.agreement.r.toFixed(4) },
@@ -45,6 +45,8 @@ function run(file, opt) {
   const out = opt.out || '.', base = path.join(out, path.basename(file).replace(/\.[^.]+$/, '')); fs.mkdirSync(out, { recursive: true });
   fs.writeFileSync(base + '_summary.json', JSON.stringify(summary, null, 2));
   fs.writeFileSync(base + '_tracks.csv', Metrics.csvTracks(res, M, U)); fs.writeFileSync(base + '_track_summary.csv', Metrics.csvSummary(M, U)); fs.writeFileSync(base + '_frame_summary.csv', Metrics.csvFrames(res, M, U, meta));
+  if (M.edge && M.edge.local.length) fs.writeFileSync(base + '_local_front_speeds.csv', Metrics.csvEdge(M, U));
+  if (opt.biotracks && M.tracks.length) { const dir = base + '_biotracks'; fs.mkdirSync(dir, { recursive: true }); for (const [name, data] of Object.entries(Metrics.biotracks(res, M, U, { title: path.basename(file), version: VERSION }))) fs.writeFileSync(path.join(dir, name), data); }
   return summary;
 }
 if (require.main === module) {

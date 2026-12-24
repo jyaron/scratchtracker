@@ -3,12 +3,13 @@
 The items below are under consideration and are re-evaluated as the needs of users change. None is implemented.
 
 ## Motion and mechanics
-- Strain rate, divergence, vorticity and swirl size from the patch tracks
+- Strain rate, vorticity and swirl size from the patch tracks; a map of divergence (the movie-level value is in the tool)
 - Non-affine rearrangement (D2min) as a jamming measure
-- Mobilization wave: speed at which movement onset spreads from the edge into the sheet
 
 ## Wound edge
-- Front roughness, finger count and leader-cell positions
+- Finger count and leader-cell positions
+- Freehand correction of the outline (boxes and texture wands are in the tool)
+- Outline corrections from the command line (the page applies them; the command-line program does not yet)
 
 ## Reporters and labels
 - Held back, code present: readouts from a reporter or signal channel (ΔF/F0, nuclear-to-cytoplasmic ratio,
@@ -25,6 +26,8 @@ The items below are under consideration and are re-evaluated as the needs of use
 
 ## Assays and scale
 - Plate-map manifests, dose-response fitting and EC50
+- Models with experiments, wells and fields as nested levels
+- Track exchange in GEFF, once a reader exists outside Python and Java
 - Chemotaxis with a user-set reference direction; circular wounds and expanding islands as named modes
 - Registration of overlapping static photos to a shared field
 
@@ -37,6 +40,8 @@ The items below are under consideration and are re-evaluated as the needs of use
 - Label-free cell segmentation in the browser
 
 ## Validation still needed on real data
+- Outlines over time against manual outlines of a whole movie (BBBC019 gives single images)
+- A cell line that enters the wound as single cells, to test coverage of the first wound region against closure
 - Zaritsky 2015 wound-healing set (replicates across conditions)
 - LFCT and Vasinkova 2025 (label-free plus nuclear channel)
 - Cellocity known-translation set (drift)

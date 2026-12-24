@@ -113,7 +113,25 @@ const Stats = (() => {
     return { n1, n2, diff, lo: diff - tc * se, hi: diff + tc * se, df, g, gLo: g - zc * seG, gHi: g + zc * seG, cliff: (more - less) / (n1 * n2) };
   }
   /* Holm adjustment of a list of p values; entries that are not numbers stay as they are. */
+  /* Conditions compared within blocks, for experiments in which every condition was run side by side: rows[b][j] is the value of condition j in block b.
+     A two-way analysis of variance without interaction removes the differences between blocks; each pair of conditions is compared by a paired t test
+     on the within-block differences, with a 95% interval, and the pairwise p values are Holm adjusted (Lord et al. 2020 for the design). */
+  function blocked(names, rows) {
+    const b = rows.length, k = names.length; if (b < 2 || k < 2 || rows.some(r => r.length !== k || r.some(v => !Number.isFinite(v)))) return null;
+    let g = 0; for (const r of rows) for (const v of r) g += v; g /= b * k; const cm = names.map((_, j) => rows.reduce((s, r) => s + r[j], 0) / b), bm = rows.map(r => r.reduce((s, v) => s + v, 0) / k);
+    let ssc = 0, ssb = 0, sst = 0; for (const m of cm) ssc += b * (m - g) ** 2; for (const m of bm) ssb += k * (m - g) ** 2; for (const r of rows) for (const v of r) sst += (v - g) ** 2;
+    const sse = Math.max(0, sst - ssc - ssb), d1 = k - 1, d2 = (k - 1) * (b - 1), F = sse > 0 ? (ssc / d1) / (sse / d2) : ssc > 0 ? Infinity : 0, pairs = [];
+    for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) { const d = rows.map(r => r[j] - r[i]), m = d.reduce((s, v) => s + v, 0) / b, sd = Math.sqrt(d.reduce((s, v) => s + (v - m) ** 2, 0) / (b - 1)), se = sd / Math.sqrt(b), t = se > 0 ? m / se : m === 0 ? 0 : Infinity * Math.sign(m), h = tCrit(0.05, b - 1) * se;
+      pairs.push({ a: names[i], b: names[j], diff: m, lo: m - h, hi: m + h, t, df: b - 1, raw: se > 0 ? fSf(t * t, 1, b - 1) : m === 0 ? 1 : 0 }); }
+    const adj = holm(pairs.map(p => p.raw)); pairs.forEach((p, i) => { p.p = adj[i]; });
+    return { k, b, F, d1, d2, p: Number.isFinite(F) ? fSf(F, d1, d2) : 0, pairs };
+  }
+  /* Agreement of two measurements of the same units (Bland and Altman 1986): differences a - b, their mean (the bias) with its 95% interval,
+     and the limits of agreement, the bias plus and minus 1.96 standard deviations of the differences. Pairs with a missing value are left out. */
+  function blandAltman(a, b) { const d = []; for (let i = 0; i < Math.min(a.length, b.length); i++) if (Number.isFinite(a[i]) && Number.isFinite(b[i])) d.push(a[i] - b[i]); const n = d.length; if (!n) return null;
+    const bias = d.reduce((s, v) => s + v, 0) / n, sd = n >= 2 ? Math.sqrt(d.reduce((s, v) => s + (v - bias) ** 2, 0) / (n - 1)) : NaN, h = n >= 2 ? tCrit(0.05, n - 1) * sd / Math.sqrt(n) : NaN, ok = n >= 3;
+    return { n, bias, sd, lo: ok ? bias - 1.96 * sd : NaN, hi: ok ? bias + 1.96 * sd : NaN, ciLo: bias - h, ciHi: bias + h, maxAbs: Math.max(...d.map(Math.abs)) }; }
   function holm(ps) { const idx = ps.map((p, i) => i).filter(i => Number.isFinite(ps[i])).sort((x, y) => ps[x] - ps[y]), out = ps.slice(); let run = 0; idx.forEach((i, r) => { run = Math.max(run, Math.min(1, (idx.length - r) * ps[i])); out[i] = run; }); return out; }
-  return { oneWay, kruskal, permutation, ptukey, fSf, chi2Sf, pca, tCrit, effect, holm };
+  return { oneWay, kruskal, permutation, ptukey, fSf, chi2Sf, pca, tCrit, effect, holm, blocked, blandAltman };
 })();
 if (typeof module !== 'undefined') module.exports = Stats;

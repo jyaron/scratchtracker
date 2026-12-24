@@ -72,11 +72,28 @@ Select a movie in the list to see it.
 
 - **Overlay.** The image with tracks, colored by heading by default, and the outline of the cell-free zone. Play the
   movie or drag the slider.
+- **Outline by hand.** If the outline takes in something that is not wound (a bubble, a scratch in the dish, the rim
+  of the well), open the options of the movie in the list, choose **exclude a region** and drag a box over it on
+  the movie. **Limit the zone to a region** keeps the zone inside one box. Press Track to apply the change; the
+  boxes are written into the analysis record and named in the methods paragraph. **Clear** removes them.
+  **Wand −** removes what a click selects: click the bubble or smear and the connected area of like texture is
+  taken out of the zone for the whole movie. **Wand +** adds bare substrate that the outline missed: click it,
+  and the smooth area around the click joins the zone in each frame until cells reach that point. The selection
+  appears on the movie at once. If it takes in too much or too little, press **undo last**, change **wand reach**
+  and click again.
+- **Two outlines.** A movie with any correction is analyzed twice when it is tracked, with the automatic outline
+  and with the corrected one. In the Comparison view, **Outline** chooses which of the two the charts, tables and
+  exports use, and the section **Outline by hand against the automatic outline** shows how far the corrections
+  moved each measure: a chart of the difference against the mean for the selected measure, and a table of the
+  bias, the limits of agreement and the largest difference for every measure.
+- **Summary.** Beside closure and motion, the summary lists the wound edge (local front speed, roughness, starting
+  width), the coverage of the first wound region, the mean closure over the movie, the spread of directed motion
+  and the expansion rate of the sheet. Hover over a name for its definition.
   - **Image** sets how the picture is shown: auto contrast (the default), brighter, or as recorded. Auto contrast
     stretches the gray values of a dim movie and lifts its mid-tones, with one setting for all frames of a movie.
     It changes the display and the exported pictures only; tracking and every measure use the recorded values.
   - **Even illumination** divides each image by a heavily smoothed copy of itself, which removes broad gradients of
-    light across the field. It is on by default and can be switched off. Like the Image menu it affects the display
+    light across the field. It is off until it is switched on. Like the Image menu it affects the display
     and the exported pictures only, and the methods paragraph states both settings. The analysis has its own
     illumination setting under Tracking.
   - **Color: speed** colors each piece of a trail by the speed at that moment, so a cell that slows down changes
@@ -105,6 +122,12 @@ The Comparison view appears when at least two tracked movies exist.
    front speed, time to half closure, and others).
 2. Choose the **Replicate unit**: each movie, or each experiment as the mean of its movies. Tracks within a movie
    are never used as replicates.
+   Under **Every measure**, tick a measure to draw it as bars: the condition mean, a whisker (SD, SEM or the 95%
+   interval of the mean, chosen at the right), the replicates as dots, and a bracket with the adjusted p value
+   over each pair that differs. The links above the table show none, the significant ones, or all. The charts
+   on show become the panel **Measures by condition** in the Figure view.
+   When two or more experiments each hold every condition, **Paired by experiment** compares the conditions within
+   experiments, which removes day-to-day differences. Name the experiment of each movie in the Movies panel.
    Below the selected measure, **All measures together** shows the principal components of the movies over every
    measure that all of them have: one chart places the movies, the other shows which measures carry each component.
    It needs three movies and two measures, it is a description and not a test, and both charts export like any other.
@@ -152,7 +175,7 @@ The **Chart style** strip above the charts applies to the page and to every expo
 | Legend in exported figures | Turn off for panels that will share one legend. |
 | Healing phases | Markers for first contact and closure, and the by-phase charts and tables. |
 
-All figures use Arial. Exported figures have a white background and dark text whatever the theme of the page.
+All figures use Arial. The page and the exported figures have a light background and dark text.
 
 ## 9. Export
 
@@ -166,6 +189,11 @@ has the same one. Panels that show the same measure (the distance ranges, the he
 measure across conditions) share a single vertical axis, and maps share one color bar. The sets are the time courses, the profiles by distance, the maps of each measure
 across conditions, the three distance ranges, the three healing phases, the velocity fields, the heading plots and
 the motion statistics.
+
+Under **Experiment description** in the Export view, enter what was done at the bench (cells, how the wound was
+made, medium, treatments, proliferation control, microscope). It is saved in the analysis record and the session
+file. **Settings from a record** applies a saved record or session to the page, to repeat an analysis on new
+movies. **Tracks for exchange** writes the tracks of the movie in view as objects, links and tracks tables.
 
 The **Export** view lists every other file with its format and a Save button:
 
@@ -195,18 +223,26 @@ preview.
    closure, and any of the assembled sets.
 2. Put them in order. Drag a row in the list, use its arrows, or drag a panel in the preview onto another panel.
    Letters follow the order.
-3. For finer control, each checked panel has **Start a new row**, which begins a row of the figure with that
-   panel, and a **Width** from narrow to widest, which sets the share of its row that the panel takes.
+3. For finer control, each checked panel has a **Place**: beside the previous panel, below it in the same column,
+   or on a new row. Placing panels below one another builds a column, for example two charts beside the stills
+   when these have three rows per condition. **Width** sets the share of its row that the column of a panel takes,
+   and **Across**, for a panel made of several charts, sets how many of them stand side by side. While no place
+   has been chosen, tall stills take the next two panels as a column beside them.
 4. Set the **Panel labels** (A, a, A., a., (A), (a), a), or none), the **Text size** of the figure, and its
    **Shape** from tall to wide. The preview is redrawn after every change.
-5. Set the **Size** if the figure has to meet a stated size. A column or page entry sets a common printed width,
+5. A new figure is laid out for two columns (183 mm) with text that prints at 7 pt. **Text in print** sets that
+   size in points, and the panels are arranged to fit the width at it: larger text leaves room for fewer charts
+   side by side, and the figure grows taller. The line above the preview gives the printed size and warns when
+   the figure is taller than a page. Set the **Size** if the figure has to meet another stated size; **Automatic**
+   lets the size follow the layout, for the screen. A column or page entry sets a common printed width,
    which you can then edit to the exact value in your journal's figure guideline; **Custom size** takes a width and an optional height in inches, millimeters or pixels, or a fixed
    **Aspect ratio**. The line above the preview gives the size in pixels and the point size at which the text
    will print. Column widths differ by a few millimeters between publishers, so check the guideline of
    your journal.
 6. Save the figure as PNG, or as SVG to edit the panels in Illustrator or Inkscape.
 
-Panels keep one text size. Rows fill the width of the figure: charts are redrawn with wider plots where a row
+Panels keep one text size, the stills included: they are drawn again at the width the layout gives them, so that
+their time labels, row labels and keys have the figure's text size. Rows fill the width of the figure: charts are redrawn with wider plots where a row
 falls short, and shorter charts are redrawn to the height of their row. Line weight, gridlines, axis lines, chart
 shape and healing-phase markers follow the chart style of the Comparison view, and the stills follow the
 figure-panel options of the Export view and need the images to be loaded. The choices are saved in the session

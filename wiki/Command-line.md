@@ -15,6 +15,8 @@ later and has no other dependencies.
 | `--params` | Tracking parameters as JSON, for example `'{"spacing":18}'` |
 | `--label-channel`, `--nuc-channel` | Channel numbers in a multi-channel TIFF |
 | `--static`, `--times` | Static photo series and its times in hours |
+| `--biotracks` | Also write the tracks as objects, links and tracks tables with a descriptor |
+| `--params '{"regions":{"exclude":[[0,0,0.2,1]],"limit":null}}'` | Regions as shares of the field: left, top, right, bottom |
 | `--min-len` | Shortest track used, in frames |
 | `--rotate` | 90, 180 or 270 degrees |
 | `--close-below` | Closure threshold, percent of the starting area |
