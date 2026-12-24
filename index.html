@@ -474,6 +474,7 @@ tr:last-child td{border-bottom:0}
       <div class="xopt">
         <label for="pN">Panels per row <input id="pN" type="number" min="2" max="10" step="1" value="5"></label>
         <label for="pTimes">Times <input id="pTimes" type="text" placeholder="evenly spaced" title="Optional list such as 0, 6, 12, 24. Hours when the movies are calibrated, frame numbers otherwise."></label>
+        <label class="tick" title="Each movie takes three rows: the cell-free zone on the image, the tracks, and the speed map. The two options below are then not used."><input id="pStack" type="checkbox">Three rows per condition: zone, tracks, speed map</label>
         <label class="tick"><input id="pOutline" type="checkbox" checked>Cell-free outline</label>
         <label class="tick"><input id="pTracks" type="checkbox">Tracks, colored by heading or speed as in the viewer</label>
         <label for="pThin">Show <select id="pThin"><option value="1">every track</option><option value="2">every 2nd track</option><option value="4" selected>every 4th track</option><option value="8">every 8th track</option></select></label>
@@ -607,7 +608,7 @@ async function addFiles(list) {
   const pth = f => f._path || f.webkitRelativePath || f.name, files = Array.from(list || []).sort((a, b) => pth(a).localeCompare(pth(b), undefined, { numeric: true })), loose = new Map(), added = []; let skipped = 0, vidErr = '', vidN = 0;
   for (const f of files) {
     const isTif = /\.tiff?$/i.test(f.name);
-    if (VIDEO_RE.test(f.name)) { try { busy = true; const fr = await videoToFrames(f, (i, n) => setStatus('Reading ' + f.name + ': frame ' + i + ' of ' + n)); if (fr.length < 2) throw new Error(f.name + ' holds a single frame.'); added.push({ name: f.name, files: fr, video: true }); vidN++; } catch (e) { vidErr = e.message; skipped++; } finally { busy = false; } }
+    if (VIDEO_RE.test(f.name)) { try { busy = true; const fr = await videoToFrames(f, (i, n) => setStatus('Reading ' + f.name + ': frame ' + i + ' of ' + n)); if (fr.length < 2) throw new Error(f.name + ' holds a single frame.'); added.push({ name: f.name, files: fr, video: true }); vidN++; } catch (e) { vidErr = e.message; skipped++; } finally { busy = false; setExports(); } }
     else if (/\.(gif|avi)$/i.test(f.name) || (isTif && await tiffIsStack(f))) added.push({ name: f.name, files: [f] });
     else if (isTif || /\.(png|jpe?g|bmp|webp)$/i.test(f.name)) { const b0 = f.name.replace(/\.[^.]+$/, ''), mr = manifestRows.find(r => r.file.toLowerCase() === f.name.toLowerCase() && numOrNull(r.time_h + 1) != null && r.time_h !== ''), tm = mr ? { h: +mr.time_h, key: mr.well || b0.replace(/\d+$/, '') } : timeOf(b0);
       const fp = (f._path || f.webkitRelativePath || '').split('/').filter(Boolean).slice(0, -1), k = (tm ? '\u0000' + tm.key : b0.replace(/\d+$/, '')) + '\u0001' + fp.join('/'); if (!loose.has(k)) loose.set(k, []); loose.get(k).push(tm ? Object.assign(f, { _h: tm.h }) : f); }
@@ -706,7 +707,7 @@ async function view1(i) {
   busy = true; batchLabel = '';
   try { await loadMovie(i); setStatus(S.movies[i].res ? '' : 'Ready. Press Track all movies.'); }
   catch (e) { S.movies[i].status = 'error'; S.movies[i].err = e.message; renderList(); setStatus(e.message, true); }
-  setProg(null); busy = false; if (runQueued) { runQueued = false; $('run').click(); }
+  setProg(null); busy = false; setExports(); if (runQueued) { runQueued = false; $('run').click(); } // the exports were locked while the movie loaded; without this call they stayed locked until the next run
 }
 function onWorker(ev) {
   const m = ev.data;
@@ -798,13 +799,13 @@ function speedKey(c, xr, y, s, top, unit) { const lut = spdCols(), w = 112 * s, 
   c.fillStyle = '#ffffff'; c.font = '700 ' + fs + 'px Arial, sans-serif'; c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillText('Speed, ' + unit, x, y + pad + fs * 0.85); c.font = fs + 'px Arial, sans-serif'; const yb = y + pad + fs + 3 * s + h + fs; c.fillText('0', x, yb); c.textAlign = 'right'; c.fillText('\u2265 ' + (+top.toPrecision(4)), x + w, yb); c.restore(); return bh; }
 // Local speed at one frame as a soft color layer: the mean over the tracks in each cell of a coarse grid, smoothed, and left clear where there are no tracks.
 let heatCv = null;
-function speedMap(c, R, M, t, ox, oy, topPx, hole) { const { X, Y, drift } = R, g = Math.max(6, Math.round(S.W / 72)), gw = Math.ceil(S.W / g), gh = Math.ceil(S.H / g); let sum = new Float32Array(gw * gh), cnt = new Float32Array(gw * gh);
+function speedMap(c, R, M, t, ox, oy, topPx, hole, FW, FH) { FW = FW || S.W; FH = FH || S.H; const { X, Y, drift } = R, g = Math.max(6, Math.round(FW / 72)), gw = Math.ceil(FW / g), gh = Math.ceil(FH / g); let sum = new Float32Array(gw * gh), cnt = new Float32Array(gw * gh);
   for (const tr of M.tracks) { const k = t - tr.t0; if (k < 1 || k >= tr.n) continue; const o = M.off[tr.id], kb = Math.max(0, k - 3), tb = tr.t0 + kb, px = X[o + k] - drift[2 * t], py = Y[o + k] - drift[2 * t + 1], v = Math.hypot(px - (X[o + kb] - drift[2 * tb]), py - (Y[o + kb] - drift[2 * tb + 1])) / (k - kb), gx = Math.floor((px + ox) / g), gy = Math.floor((py + oy) / g); if (gx < 0 || gy < 0 || gx >= gw || gy >= gh) continue; sum[gy * gw + gx] += v; cnt[gy * gw + gx]++; }
   const blur = a => { const b = new Float32Array(a.length), o = new Float32Array(a.length); for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const i = y * gw + x; b[i] = (a[i] * 2 + (x ? a[i - 1] : 0) + (x < gw - 1 ? a[i + 1] : 0)) / 4; } for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const i = y * gw + x; o[i] = (b[i] * 2 + (y ? b[i - gw] : 0) + (y < gh - 1 ? b[i + gw] : 0)) / 4; } return o; };
   for (let i = 0; i < 2; i++) { sum = blur(sum); cnt = blur(cnt); }
   if (!heatCv) heatCv = document.createElement('canvas'); if (heatCv.width !== gw || heatCv.height !== gh) { heatCv.width = gw; heatCv.height = gh; } const hc = heatCv.getContext('2d'), im = hc.createImageData(gw, gh), lut = spdCols();
   for (let i = 0; i < gw * gh; i++) { if (cnt[i] < 0.08) continue; const rgb = lut[Math.max(0, Math.min(SPD_N - 1, Math.floor(sum[i] / cnt[i] / topPx * SPD_N)))].rgb; im.data[4 * i] = rgb[0]; im.data[4 * i + 1] = rgb[1]; im.data[4 * i + 2] = rgb[2]; im.data[4 * i + 3] = Math.round(255 * Math.min(1, cnt[i] / 0.4)); }
-  hc.putImageData(im, 0, 0); c.save(); if (hole) { const p = new Path2D(); p.rect(0, 0, S.W, S.H); p.addPath(hole.path, new DOMMatrix([1, 0, 0, 1, hole.dx, hole.dy])); c.clip(p, 'evenodd'); } c.globalAlpha = 0.6; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(heatCv, 0, 0, gw * g, gh * g); c.restore(); }
+  hc.putImageData(im, 0, 0); c.save(); if (hole) { const p = new Path2D(); p.rect(0, 0, FW, FH); p.addPath(hole.path, new DOMMatrix([1, 0, 0, 1, hole.dx, hole.dy])); c.clip(p, 'evenodd'); } c.globalAlpha = 0.6; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(heatCv, 0, 0, gw * g, gh * g); c.restore(); }
 // Display contrast. The recorded gray values are stretched between the 0.5th and 99.8th percentile of the movie's first and last image, and a gamma lifts the
 // median to a fixed level, so that a dim movie shows its cells. One table serves every frame of a movie, so the brightness does not flicker. Display only.
 // Illumination for display: each image is divided by a heavily smoothed copy of itself (means of 16-pixel blocks, box filter of a tenth of the shorter side
@@ -1326,7 +1327,7 @@ function csvAllTracks() {
   for (const m of doneMovies()) { const lines = Metrics.csvSummary(m.M, cmpUnits(m)).trimEnd().split('\n'); if (!out) out = 'movie,condition,experiment,' + lines[0] + '\n'; const pre = q(m.name) + ',' + q(m.group) + ',' + q(m.exp || '') + ','; for (let i = 1; i < lines.length; i++) out += pre + lines[i] + '\n'; }
   return out;
 }
-const TOOL_VERSION = '0.33.2';
+const TOOL_VERSION = '0.33.3';
 function analysisRecord() {
   return JSON.stringify({ tool: 'scratchtracker', version: TOOL_VERSION, created: new Date().toISOString(), min_track_frames: +$('minLen').value | 0,
     movies: doneMovies().map(m => { const U = units(m), vals = {}; for (const k of Object.keys(CMP)) { const v = Metrics.movieValue(m.M, k, U); vals[k] = { value: isFinite(v) ? +v.toPrecision(6) : null, unit: CMP[k].unit(U) }; }
@@ -1645,19 +1646,27 @@ function panelPlan(rows) { const n = Math.max(2, Math.min(10, +$('pN').value | 0
   const endF = Math.min(Math.min(...Ts) - 1, Math.max(...rows.map((_, r) => lastOf(r)))), fr = custom.length ? custom.map(f => Math.round(f) - 1) : Array.from({ length: n }, (_, k) => Math.round(endF * k / (n - 1)));
   return { idx: rows.map((_, r) => fr.map(f => Math.max(0, Math.min(Ts[r] - 1, f)))), heads: null, Us }; }
 async function buildPanels(rows, labels, note) { const plan = panelPlan(rows), fr = await grabFrames(rows.map((i, r) => ({ i, idx: plan.idx[r] })), note), nC = plan.idx[0].length, m0 = S.movies[rows[0]].meta;
-  const pw = Math.max(240, Math.min(m0.W, Math.floor(6000 / nC))), fs = Math.max(15, Math.round(pw * 0.06)), gap = Math.max(4, Math.round(pw * 0.015)), left = labels ? Math.round(fs * 1.9) : 0, top = Math.round(fs * 1.7), hs = rows.map(i => Math.round(pw * S.movies[i].meta.H / S.movies[i].meta.W));
-  const cv = document.createElement('canvas'); cv.width = left + nC * pw + (nC - 1) * gap; cv.height = top + hs.reduce((a, b) => a + b, 0) + (rows.length - 1) * gap; const c = cv.getContext('2d'); c.fillStyle = '#ffffff'; c.fillRect(0, 0, cv.width, cv.height); c.imageSmoothingQuality = 'high';
+  // With three rows per condition, each movie is drawn three times: the cell-free zone on the image, the tracks, and the speed map.
+  const layers = $('pStack').checked ? ['zone', 'tracks', 'map'] : ['one'], nL = layers.length, LNAME = { zone: 'Cell-free zone', tracks: 'Tracks', map: 'Speed map' };
+  const pw = Math.max(240, Math.min(m0.W, Math.floor(6000 / nC))), fs = Math.max(15, Math.round(pw * 0.06)), fs2 = Math.round(fs * 0.72), gap = Math.max(4, Math.round(pw * 0.015)), gapC = nL > 1 ? gap * 4 : gap, left = (labels ? Math.round(fs * 1.9) : 0) + (nL > 1 ? Math.round(fs2 * 1.7) : 0), top = Math.round(fs * 1.7), hs = rows.map(i => Math.round(pw * S.movies[i].meta.H / S.movies[i].meta.W));
+  const cv = document.createElement('canvas'); cv.width = left + nC * pw + (nC - 1) * gap; cv.height = top + hs.reduce((a, b) => a + b * nL + (nL - 1) * gap, 0) + (rows.length - 1) * gapC; const c = cv.getContext('2d'); c.fillStyle = '#ffffff'; c.fillRect(0, 0, cv.width, cv.height); c.imageSmoothingQuality = 'high';
   const outline = $('pOutline').checked, showClosed = $('pClosed').checked, bar = $('pBar').checked; let y = top;
-  const pSpd = $('oColor').value === 'speed', pTop = pSpd ? spdTop(rows.map(i => S.movies[i].M), plan.Us) : 0; // one speed scale for every row, so that rows can be compared
-  rows.forEach((i, r) => { const m = S.movies[i], R = m.res, M = m.M, U = plan.Us[r], k = pw / m.meta.W, h = hs[r];
-    plan.idx[r].forEach((t, q) => { const x = left + q * (pw + gap), f = fr[r][q]; if (f) c.drawImage(grayCanvas(evenLight(f, m.meta.W, m.meta.H), m.meta.W, m.meta.H, contrastLut(null, [fr[r].find(Boolean), fr[r].slice().reverse().find(Boolean)], m.meta.W, m.meta.H)), x, y, pw, h); else { c.fillStyle = '#000'; c.fillRect(x, y, pw, h); }
-      if (outline && R.masks && R.hasGap && R.hasGap[t] && !(M.tClose >= 0 && t >= M.tClose)) { c.save(); c.beginPath(); c.rect(x, y, pw, h); c.clip(); c.translate(x, y); c.scale(k, k); c.strokeStyle = '#ffe14a'; c.lineWidth = Math.max(1.5, m.meta.W / 420); c.lineJoin = 'round'; c.stroke(maskPath(R, t)); c.restore(); }
-      if ($('pTracks').checked && M.tracks && !R.signalOnly && !M.isStatic) { c.save(); c.beginPath(); c.rect(x, y, pw, h); c.clip(); c.translate(x, y); c.scale(k, k); drawTracksOn(c, m, t, Math.max(1.6, pw / 280) / k, Math.max(1, +$('pThin').value || 1), +$('pTail').value || 0, pSpd ? pTop / (U.LF * U.TF) : 0); c.restore(); if (r === 0 && q === nC - 1) { if (pSpd) speedKey(c, x + pw - pw * 0.025, y + pw * 0.025, pw / 420, pTop, U.spdU); else headingKey(c, x + pw - pw * 0.09, y + pw * 0.09, pw * 0.055); } }
-      const aB = M.area ? M.area[M.base >= 0 ? M.base : M.firstGap] : NaN; if (showClosed && M.area && isFinite(M.area[t]) && aB > 0) shadowText(c, fmt(Math.max(0, (1 - M.area[t] / aB) * 100), 0) + '% closed', x + pw * 0.035, y + h - pw * 0.04, Math.max(12, pw / 20));
-      if (r === 0) { c.fillStyle = '#111111'; c.font = '700 ' + fs + 'px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(plan.heads ? plan.heads[q] : timeLabel(U, t), x + pw / 2, top - fs * 0.45); }
-      if (bar && q === nC - 1) { c._srcW = m.meta.W; scaleBar(c, U, x, y, pw, h); } });
-    if (labels) { c.save(); c.translate(left - fs * 0.6, y + h / 2); c.rotate(-Math.PI / 2); c.fillStyle = '#111111'; c.font = '700 ' + fs + 'px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; let s = labels[r]; while (c.measureText(s).width > h * 0.96 && s.length > 4) s = s.slice(0, -2); c.fillText(s === labels[r] ? s : s + '…', 0, 0); c.restore(); }
-    y += h + gap; });
+  const pSpd = $('oColor').value === 'speed', pTop = pSpd || nL > 1 ? spdTop(rows.map(i => S.movies[i].M), plan.Us) : 0; // one speed scale for every row, so that rows can be compared
+  const vtext = (s, cx, cy, size, maxLen) => { c.save(); c.translate(cx, cy); c.rotate(-Math.PI / 2); c.fillStyle = '#111111'; c.font = '700 ' + size + 'px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; let u = s; while (c.measureText(u).width > maxLen * 0.96 && u.length > 4) u = u.slice(0, -2); c.fillText(u === s ? s : u + '…', 0, 0); c.restore(); };
+  rows.forEach((i, r) => { const m = S.movies[i], R = m.res, M = m.M, U = plan.Us[r], k = pw / m.meta.W, h = hs[r], y0 = y, live = M.tracks && !R.signalOnly && !M.isStatic, lut = contrastLut(null, [fr[r].find(Boolean), fr[r].slice().reverse().find(Boolean)], m.meta.W, m.meta.H), imgs = fr[r].map(f => f && grayCanvas(evenLight(f, m.meta.W, m.meta.H), m.meta.W, m.meta.H, lut));
+    layers.forEach((L, li) => {
+      plan.idx[r].forEach((t, q) => { const x = left + q * (pw + gap), im = imgs[q]; if (im) c.drawImage(im, x, y, pw, h); else { c.fillStyle = '#000'; c.fillRect(x, y, pw, h); }
+        const zoneOn = R.masks && R.hasGap && R.hasGap[t] && !(M.tClose >= 0 && t >= M.tClose), inPanel = fn => { c.save(); c.beginPath(); c.rect(x, y, pw, h); c.clip(); c.translate(x, y); c.scale(k, k); fn(); c.restore(); };
+        if (zoneOn && (L === 'zone' || (L === 'one' && outline))) inPanel(() => { const mp = maskPath(R, t); if (L === 'zone') { const mw = R.mw, mh = R.mh, mq = R.mq, mk = R.masks.subarray(t * mw * mh, (t + 1) * mw * mh), mc = document.createElement('canvas'); mc.width = mw; mc.height = mh; const mx = mc.getContext('2d'), id = mx.createImageData(mw, mh), px = new Uint32Array(id.data.buffer); for (let j = 0; j < px.length; j++) px[j] = mk[j] ? 0x384ae1ff : 0; mx.putImageData(id, 0, 0); c.imageSmoothingEnabled = false; c.drawImage(mc, 0, 0, mw * mq, mh * mq); c.imageSmoothingEnabled = true; } c.strokeStyle = '#ffe14a'; c.lineWidth = Math.max(1.5, m.meta.W / 420); c.lineJoin = 'round'; c.stroke(mp); });
+        if (live && (L === 'tracks' || (L === 'one' && $('pTracks').checked))) { inPanel(() => drawTracksOn(c, m, t, Math.max(1.6, pw / 280) / k, Math.max(1, +$('pThin').value || 1), +$('pTail').value || 0, pSpd ? pTop / (U.LF * U.TF) : 0)); if (r === 0 && q === nC - 1) { if (pSpd) speedKey(c, x + pw - pw * 0.025, y + pw * 0.025, pw / 420, pTop, U.spdU); else headingKey(c, x + pw - pw * 0.09, y + pw * 0.09, pw * 0.055); } }
+        if (live && L === 'map') { inPanel(() => speedMap(c, R, M, t, R.drift[2 * t], R.drift[2 * t + 1], pTop / (U.LF * U.TF), zoneOn ? { path: maskPath(R, t), dx: 0, dy: 0 } : null, m.meta.W, m.meta.H)); if (r === 0 && q === nC - 1) speedKey(c, x + pw - pw * 0.025, y + pw * 0.025, pw / 420, pTop, U.spdU); }
+        const aB = M.area ? M.area[M.base >= 0 ? M.base : M.firstGap] : NaN; if (showClosed && (L === 'zone' || L === 'one') && M.area && isFinite(M.area[t]) && aB > 0) shadowText(c, fmt(Math.max(0, (1 - M.area[t] / aB) * 100), 0) + '% closed', x + pw * 0.035, y + h - pw * 0.04, Math.max(12, pw / 20));
+        if (r === 0 && li === 0) { c.fillStyle = '#111111'; c.font = '700 ' + fs + 'px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(plan.heads ? plan.heads[q] : timeLabel(U, t), x + pw / 2, top - fs * 0.45); }
+        if (bar && q === nC - 1 && li === 0) { c._srcW = m.meta.W; scaleBar(c, U, x, y, pw, h); } });
+      if (nL > 1) vtext(LNAME[L], left - fs2 * 0.55, y + h / 2, fs2, h);
+      y += h + (li < nL - 1 ? gap : 0); });
+    if (labels) vtext(labels[r], (nL > 1 ? left - Math.round(fs2 * 1.7) : left) - fs * 0.6, (y0 + y) / 2, fs, y - y0);
+    y += gapC; });
   return cv; }
 async function panelFigure(kind, note) { if (busy) throw new Error('wait for the current step to finish'); busy = true; setExports();
   try { if (kind === 'panel1') return await buildPanels([S.cur], null, note); const order = groupOrder().filter(g => repOf(g) >= 0); if (!order.length) throw new Error('no tracked movie to show'); return await buildPanels(order.map(repOf), order, note); }
@@ -1667,7 +1676,7 @@ async function panelFigure(kind, note) { if (busy) throw new Error('wait for the
 
 /* ---------- session files: results and settings without the images ---------- */
 const TA = { Float32Array, Float64Array, Uint8Array, Int8Array, Int32Array, Uint16Array, Int16Array, Uint32Array, Uint8ClampedArray };
-const SET_IDS = ['umpx', 'dtmin', 'dtUnit', 'driftMode', 'spacing', 'win', 'maxDisp', 'bridge', 'findGap', 'flatField', 'gapShrink', 'nucDiam', 'nucGuide', 'sigThr', 'gapSens', 'closeAt', 'minLen', 'statSrc', 'cmpMetric', 'cmpUnit', 'cmpTest', 'cmpCurves', 'vQ', 'vFps', 'gW', 'gStep', 'vStamp', 'pN', 'pTimes', 'pOutline', 'pTracks', 'pThin', 'pTail', 'pSpan', 'profWin', 'pClosed', 'pBar'];
+const SET_IDS = ['umpx', 'dtmin', 'dtUnit', 'driftMode', 'spacing', 'win', 'maxDisp', 'bridge', 'findGap', 'flatField', 'gapShrink', 'nucDiam', 'nucGuide', 'sigThr', 'gapSens', 'closeAt', 'minLen', 'statSrc', 'cmpMetric', 'cmpUnit', 'cmpTest', 'cmpCurves', 'vQ', 'vFps', 'gW', 'gStep', 'vStamp', 'pN', 'pTimes', 'pStack', 'pOutline', 'pTracks', 'pThin', 'pTail', 'pSpan', 'profWin', 'pClosed', 'pBar'];
 const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
 const unb64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 const pack = v => (ArrayBuffer.isView(v) ? { __ta: v.constructor.name, d: b64(new Uint8Array(v.buffer, v.byteOffset, v.byteLength)) } : Array.isArray(v) ? v.map(pack) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, pack(x)])) : typeof v === 'number' && !isFinite(v) ? { __num: String(v) } : v);
@@ -1828,7 +1837,7 @@ function figSync() { if (!S.fig) S.fig = { order: [], on: {}, brk: {}, wt: {}, l
   return F.order.filter(n => names.includes(n)); }
 function figMove(name, before) { const F = S.fig; F.touched = true; const o = F.order.filter(n => n !== name), i = before ? o.indexOf(before) : -1; if (i < 0) o.push(name); else o.splice(i, 0, name); F.order = o; }
 let FIG_STILL = { key: '', url: '', aspect: 1 };
-async function figStills(note) { const key = JSON.stringify([groupOrder(), S.rep, ['pN', 'pTimes', 'pOutline', 'pTracks', 'pThin', 'pTail', 'pSpan', 'pClosed', 'pBar'].map(id => { const e = $(id); return e ? (e.type === 'checkbox' ? e.checked : e.value) : ''; }), S.movies.map(m => [m.name, m.group, m.status, m.umpx, m.dtmin]), $('umpx').value, $('dtmin').value]);
+async function figStills(note) { const key = JSON.stringify([groupOrder(), S.rep, ['pN', 'pTimes', 'pStack', 'pOutline', 'pTracks', 'pThin', 'pTail', 'pSpan', 'pClosed', 'pBar'].map(id => { const e = $(id); return e ? (e.type === 'checkbox' ? e.checked : e.value) : ''; }), S.movies.map(m => [m.name, m.group, m.status, m.umpx, m.dtmin]), $('umpx').value, $('dtmin').value]);
   if (FIG_STILL.key === key && FIG_STILL.url) return FIG_STILL; const cv = await panelFigure('panelC', note || (() => {})); FIG_STILL = { key, url: cv.toDataURL('image/jpeg', 0.92), aspect: cv.width / cv.height }; return FIG_STILL; }
 // One lettered figure from the chosen panels, in the chosen order. Blocks keep one text size. They are packed into rows, every row is widened to the
 // figure's width by redrawing its charts with wider plots, and shorter charts are redrawn to the height of their row.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.33.3
+
+- Multi-panel stills: a new option gives each movie three rows, the cell-free zone on the image, the tracks, and
+  the speed map, with one speed scale for all rows.
+- Fixed: after another movie was opened in the viewer, the Export view stayed locked with the note that exports
+  unlock when every movie has been tracked. The same could happen after a video file was read.
+
 ## 0.33.2
 
 Changes results:

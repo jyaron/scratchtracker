@@ -53,3 +53,10 @@ the menu names the measure used. Another movie can be chosen. State the basis of
 
 A session file reopens an analysis without tracking again. Adding the original movies afterward rejoins them to
 the saved results by name, which brings back the image under the overlay.
+
+## Three rows per condition
+
+In the multi-panel stills, **Three rows per condition** draws each movie three times over the chosen time points:
+the cell-free zone shaded on the image, the tracks, and the speed map. Tracks take the color choice of the Movie
+view, and the speed map uses one scale for all rows. The first time point has no tracks or speed, because both
+need an earlier image. The figure grows by three rows for each condition, so it suits studies with few conditions.

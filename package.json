@@ -1,6 +1,6 @@
 {
   "name": "scratchtracker",
-  "version": "0.33.2",
+  "version": "0.33.3",
   "description": "Label-free tracking of collective cell migration in scratch and wound-healing time-lapse movies, in the browser or from the command line",
   "main": "cli.js",
   "scripts": {
