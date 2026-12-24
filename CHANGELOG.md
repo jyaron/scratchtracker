@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.33.0
+
+- Example movies load from a link in the Movies panel: four untreated and four TGFb-treated scratches from one
+  plate, recorded by Rushil Kolipaka, 51 images over 25 hours each, with calibration stored in the files and conditions assigned (`example/`,
+  CC BY 4.0).
+- Pairwise comparisons report the 95% Welch interval of each difference and Hedges g, or Cliff's delta with the
+  rank test.
+- A table tests every measure and adjusts the p values across the measures (Holm), with eta squared or epsilon
+  squared.
+- Design checks state whether the movies come from one experiment and whether the conditions began with wounds of
+  similar area. The per-movie table lists the starting area.
+- `benchmark/sensitivity.js` reruns movies with one tracking setting changed at a time.
+
+## 0.32.0
+
+- Readouts from a reporter or signal channel are switched off in this release. The signal channel, the signal type,
+  the signal-only mode, the signal color of tracks, the signal measures and the signal export no longer appear.
+  Tracking on a nuclear marker stays. The code is kept and is listed in the roadmap with the way to switch it on.
+- Files of one recording that are combined as channels take a tracking and a nuclear channel only.
+
+## 0.31.0
+
+- Movie view: tracks colored by speed now take the color of the speed at each moment along the trail, on a scale
+  from dark (slow) to light (fast), in place of one shade of gold per track.
+- Movie view: a speed map lays the mean local speed over the image as a soft color layer, cut at the cell-free
+  outline.
+- Four speed color scales, a settable top of the scale so that movies can share one, and a key on the image with
+  the unit. Video, GIF and still exports carry them.
+- Multi-panel stills with tracks follow the viewer's color choice; with speed colors all rows share one scale.
+- Comparison view: principal components of the movies over all measures that every movie has, with a chart of the
+  movies and a chart of the loadings. Both export as charts and as CSV.
+
 ## 0.30.1
 
 - The along-wound drift rule now applies to wide wounds. A wound that covers most of the field comes near all

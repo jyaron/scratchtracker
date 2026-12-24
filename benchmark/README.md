@@ -11,11 +11,13 @@ nuclei are carried by the same field, with known identities.
   The registration comparator is a reimplementation of the published rule, not the original CIV code.
 - `evaluate_nuclei.py` scores nuclear tracking: recall, identity switches and complete tracks, with and
   without flow-guided linking, at increasing speed.
-- `evaluate_signal.py` renders a reporter channel in which a wave of activation leaves the wound edge at a
+- `evaluate_signal.py` (for the signal readouts that are switched off in this release, see ROADMAP.md) renders a reporter channel in which a wave of activation leaves the wound edge at a
   known speed, as a whole-cell intensity reporter or a translocation reporter, and scores wave speed, responder
   fraction and peak response.
 - `evaluate_static.py` turns a synthetic movie into a photo series with a re-positioned field, varied exposure
   and focus, and scores area, width, closure and front speed in static mode.
+- `sensitivity.js` tracks movies with the default settings and with one setting changed at a time, and writes
+  every movie-level measure under each setting (`node benchmark/sensitivity.js <outDir> <movie> ...`).
 - `run_all.py` runs ten conditions on two base frames and writes `synthetic_validation_results.csv`.
 
     python3 synth_generate.py frames.npy out '{"T":30,"speed":2.0,"drift_sd":1.5,"noise_sd":3,"seed":1}'

@@ -5,7 +5,6 @@ later and has no other dependencies.
 
     node cli.js movie.tif --um 0.65 --dt 20 --out results
     node cli.js two_channel.tif --nuc-channel 1 --out results
-    node cli.js three_channel.tif --nuc-channel 1 --signal-channel 2 --signal-type intensity --out results
     node cli.js photos.tif --static --times 0,6,12,24 --out results
 
 | Option | Meaning |
@@ -14,10 +13,8 @@ later and has no other dependencies.
 | `--dt` | Frame interval, minutes |
 | `--out` | Output folder |
 | `--params` | Tracking parameters as JSON, for example `'{"spacing":18}'` |
-| `--label-channel`, `--nuc-channel`, `--signal-channel` | Channel numbers in a multi-channel TIFF |
-| `--signal-type` | `intensity`, `ratio` or `ratio_cn` |
+| `--label-channel`, `--nuc-channel` | Channel numbers in a multi-channel TIFF |
 | `--static`, `--times` | Static photo series and its times in hours |
-| `--signal-only` | Reporter movie in which the cells do not move |
 | `--min-len` | Shortest track used, in frames |
 | `--rotate` | 90, 180 or 270 degrees |
 | `--close-below` | Closure threshold, percent of the starting area |

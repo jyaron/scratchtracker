@@ -65,7 +65,7 @@ a.srclink{text-decoration:none;display:inline-block}a.srclink:hover{color:var(--
 .drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
 .drop svg{color:var(--accent)}
 .drop strong{font-weight:700}
-.drop small{color:var(--muted);line-height:1.4;font-size:12px}
+.drop small{color:var(--muted);line-height:1.4;font-size:12px}.exline{margin:8px 0 0;font-size:12.5px;color:var(--muted)}.exline .exnote{white-space:nowrap}
 .btn{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:7px 12px;cursor:pointer;font-weight:700}
 .btn:hover:not(:disabled){border-color:var(--accent)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
@@ -118,7 +118,7 @@ details summary{cursor:pointer;font-size:13px;font-weight:700;margin:4px 0 10px;
 .bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:9px 12px;background:#1a1a1a;color:#d6d6d6;font-size:12.5px}
 .bar button{background:#2a2a2a;border:1px solid #444444;color:#f1f1f1;border-radius:6px;padding:4px 12px;cursor:pointer;min-width:62px;font-weight:700}
 .bar input[type=range]{flex:1 1 160px;accent-color:#ffc627}
-.bar select{background:#2a2a2a;border:1px solid #444444;color:#f1f1f1;border-radius:5px;padding:3px 6px}
+.bar select,.bar input[type=number]{background:#2a2a2a;border:1px solid #444444;color:#f1f1f1;border-radius:5px;padding:3px 6px;font:inherit}.bar input[type=number]{width:70px}
 .bar label{display:flex;gap:5px;align-items:center;white-space:nowrap}
 .bar .sep{flex-basis:100%;height:0}
 .sech{font-size:17px;font-weight:700;overflow-wrap:anywhere;line-height:1.25}
@@ -205,7 +205,7 @@ th{font-weight:700;color:var(--muted);font-size:12px}
 th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
 tr:last-child td{border-bottom:0}
 .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:baseline}
-#cmpStats h3{font-size:14px;margin-bottom:4px}#cmpStats p{margin:0 0 8px;font-size:13px;color:var(--muted);max-width:96ch}
+#cmpStats ul.design{margin:0;padding-left:18px;font-size:13px;color:var(--muted);max-width:96ch}#cmpStats ul.design li{margin-bottom:6px}#cmpStats ul.design li.warn{color:var(--ink)}#cmpStats h3{font-size:14px;margin-bottom:4px}#cmpStats p{margin:0 0 8px;font-size:13px;color:var(--muted);max-width:96ch}
 .blank{border:1.5px dashed var(--line);border-radius:6px;padding:44px 24px;text-align:center;color:var(--muted)}
 .blank h3{font-size:16px;color:var(--ink);margin-bottom:6px}.blank p{margin:0 auto;max-width:60ch}
 #compare:not([hidden]) ~ .blank{display:none}
@@ -299,10 +299,11 @@ tr:last-child td{border-bottom:0}
   <label class="drop" id="drop" for="file">
     <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
     <strong>Drop movies here, or choose files</strong>
-    <small>GIF, TIFF stack, AVI, MOV or MP4; one file per movie. Multi-channel TIFF hyperstacks can carry a nuclear and a signal channel. Loose images are grouped by file name; photos named with a time, such as well3_24h.jpg, become a static series.</small>
+    <small>GIF, TIFF stack, AVI, MOV or MP4; one file per movie. Multi-channel TIFF hyperstacks can carry a label-free and a nuclear channel. Loose images are grouped by file name; photos named with a time, such as well3_24h.jpg, become a static series.</small>
     <input id="dirFile" type="file" webkitdirectory multiple hidden>
     <input id="file" type="file" multiple accept=".gif,.tif,.tiff,.avi,.mov,.mp4,.m4v,.webm,.png,.jpg,.jpeg,.bmp,.webp,.stsession,image/*,video/*" hidden>
   </label>
+  <p class="exline">No movie at hand? <button type="button" class="link" id="exBtn">Load the example movies</button> <span class="exnote">(four untreated and four TGFb-treated scratches, 51 images each, 50 MB)</span></p>
   <div class="fileinfo" id="fileinfo">No movie loaded.</div>
   <div class="sesopen"><button class="link" id="dirPick" type="button" title="Choose a folder. Every folder of numbered images inside it becomes one movie, named after its folder.">Add a folder of image sequences</button> · <button class="link" id="openSes" type="button">Open a saved session</button><input id="sesFile" type="file" accept=".stsession,.json,.gz" hidden></div>
   <div id="conds" hidden>
@@ -339,7 +340,7 @@ tr:last-child td{border-bottom:0}
     <label class="check"><input id="gapShrink" type="checkbox" checked><span>Zone is a closing wound: present at the start, shrinks only</span></label>
     <div class="row"><label for="nucDiam">Nuclear diameter<small>pixels; used when a nuclear channel is set</small></label><input id="nucDiam" type="number" min="4" max="80" step="1" value="12"></div>
     <label class="check"><input id="nucGuide" type="checkbox" checked><span>Guide nuclear linking with the texture motion</span></label>
-    <div class="row"><label for="sigThr">Response threshold<small>ΔF/F0, or rise in N/C ratio; blank for 0.5 and 0.3</small></label><input id="sigThr" type="number" min="0" step="any" placeholder="auto"></div>
+    <div class="row" data-signal><label for="sigThr">Response threshold<small>ΔF/F0, or rise in N/C ratio; blank for 0.5 and 0.3</small></label><input id="sigThr" type="number" min="0" step="any" placeholder="auto"></div>
     <div class="row"><label for="profWin">Distance profiles use<small>the first hours of each movie, or frames without calibration; blank for the whole open-wound period</small></label><input id="profWin" type="number" min="0" step="any" placeholder="all"></div>
     <div class="row"><label for="closeAt">Closed below<small>% of the starting area, once it stops shrinking; 0 turns this off</small></label><input id="closeAt" type="number" min="0" max="30" step="1" value="10"></div>
     <div class="row"><label for="gapSens">Zone threshold<small>raise if the outline misses open area</small></label><input id="gapSens" type="number" min="0.5" max="2" step="0.05" value="1"></div>
@@ -375,8 +376,11 @@ tr:last-child td{border-bottom:0}
     <span class="num" id="flabel">0 / 0</span>
     <span class="sep"></span>
     <label><input id="oTracks" type="checkbox" checked>Tracks</label>
-    <label>Color <select id="oColor"><option value="dir">heading</option><option value="speed">speed</option><option value="sig">signal</option><option value="one">single</option></select></label>
+    <label>Color <select id="oColor"><option value="dir">heading</option><option value="speed">speed</option><option value="sig" data-signal>signal</option><option value="one">single</option></select></label>
     <label>Tail <select id="oTail"><option value="8">8 frames</option><option value="20" selected>20 frames</option><option value="9999">full</option></select></label>
+    <label><input id="oHeat" type="checkbox">Speed map</label>
+    <label id="oScaleL" hidden>Speed colors <select id="oScale"><option value="heat">heat</option><option value="viridis">violet to yellow</option><option value="plasma">blue to yellow</option><option value="ice">blue to white</option></select></label>
+    <label id="oMaxL" hidden title="Top of the speed color scale. Leave empty to set it from this movie. Enter the same value on each movie to compare them.">Top of scale <input id="oMax" type="number" min="0" step="any" placeholder="auto"> <span id="oMaxU"></span></label>
     <label><input id="oGap" type="checkbox" checked>Cell-free outline</label>
     <label id="oNucL" hidden><input id="oNuc" type="checkbox" checked>Nuclei</label>
     <label><input id="oRef" type="checkbox">Drift reference points</label>
@@ -406,7 +410,7 @@ tr:last-child td{border-bottom:0}
 <section class="stack" id="compare" hidden>
   <div class="panehead" style="margin-bottom:0"><h2 class="sech">Comparison across movies</h2><p>Each replicate unit contributes one value to the test.</p></div>
   <div class="card toolbar"><label for="cmpMetric">Measure
-    <select id="cmpMetric"><option value="speed">Median speed</option><option value="dirn">Directionality</option><option value="vin">Velocity toward the wound</option><option value="depth">Response depth from the wound edge</option><option value="closure">Closure rate (% of initial wound area)</option><option value="front">Front speed per edge</option><option value="closed">Wound closed at the last time point</option><option value="t50">Time to half closure</option><option value="order">Order parameter</option><option value="corrLen">Velocity correlation length</option><option value="alpha">MSD exponent</option><option value="sigPeak">Peak signal</option><option value="sigResp">Responding cells</option><option value="sigWave">Signal wave speed</option><option value="sigLag">Signal lead over motion</option></select></label>
+    <select id="cmpMetric"><option value="speed">Median speed</option><option value="dirn">Directionality</option><option value="vin">Velocity toward the wound</option><option value="depth">Response depth from the wound edge</option><option value="closure">Closure rate (% of initial wound area)</option><option value="front">Front speed per edge</option><option value="closed">Wound closed at the last time point</option><option value="t50">Time to half closure</option><option value="order">Order parameter</option><option value="corrLen">Velocity correlation length</option><option value="alpha">MSD exponent</option><option value="sigPeak" data-signal>Peak signal</option><option value="sigResp" data-signal>Responding cells</option><option value="sigWave" data-signal>Signal wave speed</option><option value="sigLag" data-signal>Signal lead over motion</option></select></label>
     <label for="cmpUnit">Replicate unit
     <select id="cmpUnit"><option value="movie">movie</option><option value="exp">experiment (mean of its movies)</option></select></label>
     <label for="cmpCurves">Curves over time and distance
@@ -447,7 +451,7 @@ tr:last-child td{border-bottom:0}
       <div class="xrow"><div class="xn">Track coordinates</div><div class="xd">One row per track per frame</div><div class="xf">CSV</div><button class="btn sm" data-exp="tracks" disabled>Save</button></div>
       <div class="xrow"><div class="xn">Per-track summary</div><div class="xd">Speed, directionality and heading of each track</div><div class="xf">CSV</div><button class="btn sm" data-exp="summary" disabled>Save</button></div>
       <div class="xrow"><div class="xn">Per-frame summary</div><div class="xd">Cell-free area, mean speed and drift in each frame</div><div class="xf">CSV</div><button class="btn sm" data-exp="frames" disabled>Save</button></div>
-      <div class="xrow"><div class="xn">Signal traces</div><div class="xd">One column per cell; needs a signal channel</div><div class="xf">CSV</div><button class="btn sm" data-exp="traces" disabled>Save</button></div>
+      <div class="xrow" data-signal><div class="xn">Signal traces</div><div class="xd">One column per cell; needs a signal channel</div><div class="xf">CSV</div><button class="btn sm" data-exp="traces" disabled>Save</button></div>
     </div>
   </section>
   </div>
@@ -469,7 +473,7 @@ tr:last-child td{border-bottom:0}
         <label for="pN">Panels per row <input id="pN" type="number" min="2" max="10" step="1" value="5"></label>
         <label for="pTimes">Times <input id="pTimes" type="text" placeholder="evenly spaced" title="Optional list such as 0, 6, 12, 24. Hours when the movies are calibrated, frame numbers otherwise."></label>
         <label class="tick"><input id="pOutline" type="checkbox" checked>Cell-free outline</label>
-        <label class="tick"><input id="pTracks" type="checkbox">Tracks, colored by heading</label>
+        <label class="tick"><input id="pTracks" type="checkbox">Tracks, colored by heading or speed as in the viewer</label>
         <label for="pThin">Show <select id="pThin"><option value="1">every track</option><option value="2">every 2nd track</option><option value="4" selected>every 4th track</option><option value="8">every 8th track</option></select></label>
         <label for="pTail">Trail <select id="pTail"><option value="0">whole path</option><option value="20">last 20 frames</option><option value="8" selected>last 8 frames</option></select></label>
         <label for="pSpan">Columns span <select id="pSpan"><option value="close" selected>until the last wound closes</option><option value="movie">the whole movie</option></select></label>
@@ -506,7 +510,7 @@ tr:last-child td{border-bottom:0}
 <div class="pane" id="pane-about" role="tabpanel" aria-labelledby="tab-about" hidden>
 <div class="about">
   <h2 class="sech">About ScratchTracker</h2>
-  <p>ScratchTracker measures collective cell migration in time-lapse movies of scratch and wound-healing assays. It tracks label-free motion of the cell sheet, outlines the cell-free zone, corrects stage drift, reads optional nuclear and signal channels, and compares conditions with one value per replicate. The analysis runs in this browser tab, and no file leaves the computer.</p>
+  <p>ScratchTracker measures collective cell migration in time-lapse movies of scratch and wound-healing assays. It tracks label-free motion of the cell sheet, outlines the cell-free zone, corrects stage drift, can track on a nuclear marker, and compares conditions with one value per replicate. The analysis runs in this browser tab, and no file leaves the computer.</p>
   <p><b>ScratchTracker is developed by the Yaron Lab at Arizona State University.</b> Web address: scratchtracker.org.</p>
   <h3>How to cite</h3>
   <p>A manuscript describing ScratchTracker is in preparation, and a preprint will be posted before submission. Until then, cite the tool by name, version and web address: <span id="citeLine"></span></p>
@@ -565,7 +569,7 @@ const Stats = (() => {
     const d1 = k - 1, d2 = N - k, mse = ssw / d2; if (!(mse > 0)) return null;
     const F = ssb / d1 / mse, pairs = [];
     for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) { const q = Math.abs(g[i].m - g[j].m) / Math.sqrt(mse / 2 * (1 / g[i].n + 1 / g[j].n)); pairs.push({ a: g[i].name, b: g[j].name, diff: g[j].m - g[i].m, q, p: Math.max(0, 1 - ptukey(q, k, d2)) }); }
-    return { k, N, d1, d2, F, p: fSf(F, d1, d2), mse, pairs, groups: g };
+    return { k, N, d1, d2, F, p: fSf(F, d1, d2), mse, eta2: ssb / (ssb + ssw), pairs, groups: g };
   }
   function gammq(a, x) { // regularized upper incomplete gamma
     if (x <= 0) return 1;
@@ -611,7 +615,40 @@ const Stats = (() => {
     const ord = pairs.map((_, i) => i).sort((a, b) => pairs[a].raw - pairs[b].raw); let run = 0; ord.forEach((pi, r) => { run = Math.max(run, Math.min(1, (pairs.length - r) * pairs[pi].raw)); pairs[pi].p = run; });
     return { k, N, p: all.p, exact: all.exact, n: all.n, pairs, groups: g, minP: 1 / all.n };
   }
-  return { oneWay, kruskal, permutation, ptukey, fSf, chi2Sf };
+  /* Principal components of rows (observations) by columns (measures). Each column is centered and divided by its
+     sample SD, so the components are those of the correlation matrix (cyclic Jacobi rotations). Returns the variance
+     of each component and its share, the unit vectors, the scores, and the loadings as correlations between each
+     measure and each component. The sign of a component is arbitrary; it is set so that its largest loading is positive. */
+  function pca(rows) {
+    const n = rows.length, p = n ? rows[0].length : 0; if (n < 3 || p < 2) return null;
+    const mean = Array.from({ length: p }, (_, j) => rows.reduce((a, r) => a + r[j], 0) / n), sd = mean.map((m, j) => Math.sqrt(rows.reduce((a, r) => a + (r[j] - m) ** 2, 0) / (n - 1)));
+    if (sd.some(s => !(s > 0))) return null;
+    const Z = rows.map(r => r.map((v, j) => (v - mean[j]) / sd[j])), A = Array.from({ length: p }, (_, i) => Array.from({ length: p }, (_, j) => Z.reduce((a, z) => a + z[i] * z[j], 0) / (n - 1))), V = Array.from({ length: p }, (_, i) => Array.from({ length: p }, (_, j) => +(i === j)));
+    for (let sweep = 0; sweep < 100; sweep++) { let off = 0; for (let i = 0; i < p; i++) for (let j = i + 1; j < p; j++) off += A[i][j] ** 2; if (off < 1e-22) break;
+      for (let i = 0; i < p; i++) for (let j = i + 1; j < p; j++) { if (Math.abs(A[i][j]) < 1e-300) continue; const th = (A[j][j] - A[i][i]) / (2 * A[i][j]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+        for (let k = 0; k < p; k++) { const a = A[k][i], b = A[k][j]; A[k][i] = c * a - s * b; A[k][j] = s * a + c * b; } for (let k = 0; k < p; k++) { const a = A[i][k], b = A[j][k]; A[i][k] = c * a - s * b; A[j][k] = s * a + c * b; }
+        for (let k = 0; k < p; k++) { const a = V[k][i], b = V[k][j]; V[k][i] = c * a - s * b; V[k][j] = s * a + c * b; } } }
+    const ord = Array.from({ length: p }, (_, i) => i).sort((a, b) => A[b][b] - A[a][a]), values = ord.map(i => Math.max(0, A[i][i])), total = values.reduce((a, b) => a + b, 0) || 1;
+    const vectors = ord.map(i => { const v = V.map(r => r[i]), big = v.reduce((a, x) => (Math.abs(x) > Math.abs(a) ? x : a), 0); return big < 0 ? v.map(x => -x) : v; });
+    return { n, p, mean, sd, values, explained: values.map(v => v / total), vectors, scores: Z.map(z => vectors.map(v => v.reduce((a, x, j) => a + x * z[j], 0))), loadings: vectors.map((v, c) => v.map(x => x * Math.sqrt(values[c]))) };
+  }
+  /* Two-sided critical value of Student's t: the t at which the two tails together hold alpha. Found by bisection on the F tail, since t squared with df degrees of freedom is F(1, df). */
+  function tCrit(alpha, df) { if (!(df > 0)) return NaN; let lo = 0, hi = 1e3; for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; if (fSf(m * m, 1, df) > alpha) lo = m; else hi = m; } return (lo + hi) / 2; }
+  /* Size of the difference between two groups, b minus a. The difference of means has a Welch interval (unequal variances, Satterthwaite
+     degrees of freedom). Hedges' g is the difference over the pooled SD with the small-sample correction J, and its interval uses the
+     large-sample standard error of g, so with few values it is approximate. Cliff's delta is the share of pairs in which b exceeds a minus
+     the share in which a exceeds b. */
+  function effect(a, b, level) {
+    a = a.filter(Number.isFinite); b = b.filter(Number.isFinite); const n1 = a.length, n2 = b.length; if (n1 < 2 || n2 < 2) return null;
+    const mean = v => v.reduce((s, x) => s + x, 0) / v.length, vr = (v, m) => v.reduce((s, x) => s + (x - m) ** 2, 0) / (v.length - 1), m1 = mean(a), m2 = mean(b), v1 = vr(a, m1), v2 = vr(b, m2), diff = m2 - m1, alpha = 1 - (level || 0.95);
+    const se = Math.sqrt(v1 / n1 + v2 / n2), df = se > 0 ? (v1 / n1 + v2 / n2) ** 2 / ((v1 / n1) ** 2 / (n1 - 1) + (v2 / n2) ** 2 / (n2 - 1)) : n1 + n2 - 2, tc = tCrit(alpha, df);
+    const sp = Math.sqrt(((n1 - 1) * v1 + (n2 - 1) * v2) / (n1 + n2 - 2)), J = 1 - 3 / (4 * (n1 + n2) - 9), g = sp > 0 ? J * diff / sp : NaN, seG = Math.sqrt((n1 + n2) / (n1 * n2) + g * g / (2 * (n1 + n2))), zc = tCrit(alpha, 1e7);
+    let more = 0, less = 0; for (const x of a) for (const y of b) { if (y > x) more++; else if (y < x) less++; }
+    return { n1, n2, diff, lo: diff - tc * se, hi: diff + tc * se, df, g, gLo: g - zc * seG, gHi: g + zc * seG, cliff: (more - less) / (n1 * n2) };
+  }
+  /* Holm adjustment of a list of p values; entries that are not numbers stay as they are. */
+  function holm(ps) { const idx = ps.map((p, i) => i).filter(i => Number.isFinite(ps[i])).sort((x, y) => ps[x] - ps[y]), out = ps.slice(); let run = 0; idx.forEach((i, r) => { run = Math.max(run, Math.min(1, (idx.length - r) * ps[i])); out[i] = run; }); return out; }
+  return { oneWay, kruskal, permutation, ptukey, fSf, chi2Sf, pca, tCrit, effect, holm };
 })();
 if (typeof module !== 'undefined') module.exports = Stats;
 
@@ -2729,7 +2766,11 @@ async function videoToFrames(file, onProg) {
 // Single-channel TIFF stacks that are the channels of one recording: same folder, same text before a channel token (c1, ch00, w2, C=0), different channel numbers.
 // The roles are guessed from the words in the names and can be changed on the movie; nothing is combined without saying so.
 const CH_TOKEN = /(^|[-_ .])(?:c=?|ch|w)(\d{1,2})(?=[-_ .]|$)/i;
-function chanRoles(names) { const find = re => names.findIndex(n => re.test(n)), nu = find(/nuc|h2b|dapi|hoechst|histone|sir.?dna/i), ph = find(/phase|bright|\bbf\b|dic|trans/i); let sg = find(/erk|ktr|akt|gcamp|calcium|\bca2?\b|fret|signal|report|biosens/i); if (sg < 0 && nu >= 0 && names.length === 2 && ph < 0) sg = 1 - nu; if (sg === nu || sg === ph) sg = -1;
+// Readouts from a reporter or signal channel (intensity, translocation ratio, responders, signal wave) are held back in this release.
+// The code is kept. Open the page with ?signal=1 to switch them on; they are not validated on real recordings yet.
+const SIGNAL = /[?&]signal=1(&|#|$)/.test(location.search);
+if (!SIGNAL) document.querySelectorAll('[data-signal]').forEach(e => { if (e.tagName === 'OPTION') e.remove(); else e.style.display = 'none'; });
+function chanRoles(names) { const find = re => names.findIndex(n => re.test(n)), nu = find(/nuc|h2b|dapi|hoechst|histone|sir.?dna/i), ph = find(/phase|bright|\bbf\b|dic|trans/i); let sg = find(/erk|ktr|akt|gcamp|calcium|\bca2?\b|fret|signal|report|biosens/i); if (sg < 0 && nu >= 0 && names.length === 2 && ph < 0) sg = 1 - nu; if (sg === nu || sg === ph || !SIGNAL) sg = -1;
   return { labelCh: ph >= 0 ? ph : nu >= 0 ? nu : 0, nucCh: nu, sigCh: sg, sigType: sg >= 0 && nu >= 0 && /ktr|erk|akt/i.test(names[sg]) ? 'ratio_cn' : 'intensity' }; }
 function combineMovies(ms) { const fs = ms.map(m => m.files[0]), names = fs.map(f => f.name.replace(/\.[^.]+$/, '')); return Object.assign({ name: names.join(' + '), files: fs, chans: true, chanNames: names, nC: fs.length }, chanRoles(names)); }
 function pairChannels(added) { const groups = new Map(); for (const m of added) { if (m.files.length !== 1 || m.video || m.mode || !/\.tiff?$/i.test(m.files[0].name)) continue; const f = m.files[0], base = f.name.replace(/\.[^.]+$/, ''), t = CH_TOKEN.exec(base); if (!t) continue; const k = (f._path || f.webkitRelativePath || '').split('/').slice(0, -1).join('/') + '\u0001' + base.slice(0, t.index).toLowerCase(); if (!groups.has(k)) groups.set(k, []); groups.get(k).push({ m, c: +t[2] }); }
@@ -2790,7 +2831,7 @@ function renderList() {
       field(kT === 60 ? 's per frame' : 'min per frame', 'dt', m.dt == null ? null : +(m.dt * kT).toPrecision(6), gDt == null ? 'none' : String(gDt), v => { m.dt = numOrNull(v) == null ? null : numOrNull(v) / kT; m.calSrc = m.dt == null && m.um == null ? '' : 'this row'; refresh(); renderList(); }, 'number'),
       field('Experiment', 'exp', m.exp, 'optional', v => { m.exp = v.trim(); renderCompare(); }));
     const md = document.createElement('div'); md.className = 'cal';
-    { const l = document.createElement('label'); l.append('Analysis'); const sl = document.createElement('select'); sl.id = 'mode' + i; sl.add(new Option('time-lapse tracking', 'live')); sl.add(new Option('static photos, area only', 'static')); sl.add(new Option('signal only, cells stay put', 'signal')); sl.value = m.mode; sl.addEventListener('change', () => { m.mode = sl.value; m.res = null; m.M = null; m.status = 'queued'; if (i === S.cur) { S.res = null; S.M = null; renderCurrent(); } renderList(); renderCompare(); }); l.append(sl); md.append(l); }
+    { const l = document.createElement('label'); l.append('Analysis'); const sl = document.createElement('select'); sl.id = 'mode' + i; sl.add(new Option('time-lapse tracking', 'live')); sl.add(new Option('static photos, area only', 'static')); if (SIGNAL) sl.add(new Option('signal only, cells stay put', 'signal')); sl.value = m.mode; sl.addEventListener('change', () => { m.mode = sl.value; m.res = null; m.M = null; m.status = 'queued'; if (i === S.cur) { S.res = null; S.M = null; renderCurrent(); } renderList(); renderCompare(); }); l.append(sl); md.append(l); }
     { const l = document.createElement('label'); l.append('Rotate the movie'); const sl = document.createElement('select'); sl.id = 'rot' + i; [['0', 'no rotation'], ['90', '90° clockwise'], ['180', '180°'], ['270', '90° counter-clockwise']].forEach(([v, t]) => sl.add(new Option(t, v))); sl.value = String(m.rot || 0); sl.title = 'Turn movies so that every wound runs the same way. The movie is tracked again after a change.';
       sl.addEventListener('change', () => { if (busy) { sl.value = String(m.rot || 0); return; } m.rot = +sl.value; m._snap = null; m.res = null; m.M = null; m.status = 'queued'; if (i === S.cur) { S.n = 0; S.res = null; S.M = null; view1(i); } else renderList(); renderCompare(); }); l.append(sl); md.append(l); }
     if (m.mode === 'signal') md.append(field('Cell diameter (px)', 'cd', m.cellDiam || '', 'default 12', v => { m.cellDiam = +v > 0 ? +v : null; m.res = null; m.M = null; m.status = 'queued'; if (i === S.cur) { S.res = null; S.M = null; renderCurrent(); } renderList(); renderCompare(); }, 'number'));
@@ -2801,9 +2842,9 @@ function renderList() {
       const sel = (label, id, val, none, on) => { const l = document.createElement('label'); l.append(label); const sl = document.createElement('select'); sl.id = id + i; if (none) sl.add(new Option('none', '-1')); for (let c = 0; c < m.nC; c++) sl.add(new Option(m.chanNames && m.chanNames[c] ? m.chanNames[c] : 'channel ' + (c + 1), String(c))); sl.value = String(val); sl.addEventListener('change', () => on(+sl.value)); l.append(sl); return l; };
       const redo = () => { m._snap = null; m.res = null; m.M = null; m.status = 'queued'; if (i === S.cur) { S.n = 0; view1(i); } else renderList(); renderCompare(); };
       const lt = sel('Tracking channel', 'lab', m.labelCh, false, v => { m.labelCh = v; if (m.sigCh === v) m.sigCh = -1; redo(); }); lt.title = 'The image whose motion is tracked: the label-free image, or the nuclear image when the movie has none.';
-      ch.append(lt, sel('Nuclear channel', 'nuc', m.nucCh, true, v => { m.nucCh = v; redo(); }),
-        sel('Signal channel', 'sig', m.sigCh == null ? -1 : m.sigCh, true, v => { m.sigCh = v === m.labelCh ? -1 : v; redo(); }));
-      const tl = document.createElement('label'); tl.append('Signal type'); const ts = document.createElement('select'); ts.id = 'sgt' + i; ts.add(new Option('intensity (e.g. calcium)', 'intensity')); ts.add(new Option('nuclear / cytoplasmic ratio', 'ratio')); ts.add(new Option('cytoplasmic / nuclear ratio (KTR)', 'ratio_cn')); ts.value = m.sigType; ts.addEventListener('change', () => { m.sigType = ts.value; redo(); }); tl.append(ts); ch.append(tl); det.append(ch);
+      ch.append(lt, sel('Nuclear channel', 'nuc', m.nucCh, true, v => { m.nucCh = v; redo(); })); det.append(ch);
+      if (SIGNAL) { ch.append(sel('Signal channel', 'sig', m.sigCh == null ? -1 : m.sigCh, true, v => { m.sigCh = v === m.labelCh ? -1 : v; redo(); }));
+      const tl = document.createElement('label'); tl.append('Signal type'); const ts = document.createElement('select'); ts.id = 'sgt' + i; ts.add(new Option('intensity (e.g. calcium)', 'intensity')); ts.add(new Option('nuclear / cytoplasmic ratio', 'ratio')); ts.add(new Option('cytoplasmic / nuclear ratio (KTR)', 'ratio_cn')); ts.value = m.sigType; ts.addEventListener('change', () => { m.sigType = ts.value; redo(); }); tl.append(ts); ch.append(tl); }
       if (m.chans && !m.noImages) { const sp = document.createElement('button'); sp.type = 'button'; sp.className = 'link'; sp.textContent = 'Split into separate movies'; sp.addEventListener('click', () => splitMovie(i)); det.append(sp); } }
     else if (m.mode === 'live' && !m.noImages) { const nl = document.createElement('label'); nl.className = 'nucone'; const nb = document.createElement('input'); nb.type = 'checkbox'; nb.id = 'nuc1' + i; nb.checked = m.nucCh === 0; nb.addEventListener('change', () => { m.nucCh = nb.checked ? 0 : -1; m._snap = null; m.res = null; m.M = null; m.status = 'queued'; if (i === S.cur) { S.n = 0; view1(i); } else renderList(); renderCompare(); }); nl.append(nb, 'This movie shows nuclei: detect and link them'); nl.title = 'For a fluorescence movie of a nuclear marker with no label-free image. Nuclei are detected in each frame and linked with guidance from the motion of the image.'; det.append(nl); }
     ul.append(li);
@@ -2833,7 +2874,7 @@ async function loadMovie(i) { // decode movie i into the worker and the viewer
   if (m.noImages) { Object.assign(S, { W: m.meta.W, H: m.meta.H, scale: m.meta.scale, srcW: m.meta.srcW, srcH: m.meta.srcH }); view.width = S.W; view.height = S.H; view.hidden = false; $('empty').hidden = true; S.n = m.meta.n; $('scrub').max = S.n - 1; $('scrub').value = 0; $('bar').hidden = false; S.res = m.res; S.M = m.M; setProg(null); renderList(); renderCurrent(); return; }
   renderList(); setProg(-1);
   const r = await call({ type: 'load', files: m.files, opt: Object.assign({ keepOrder: m.mode === 'static' && !!m.times }, m.labelCh == null ? {} : { labelCh: m.labelCh, nucCh: m.nucCh, sigCh: m.sigCh }, { rot: m.rot || 0, chans: !!m.chans }) });
-  m.meta = { W: S.W, H: S.H, scale: S.scale, srcW: S.srcW, srcH: S.srcH, n: r.n }; S.n = r.n; m.nC = r.nC; m.labelCh = r.labelCh; m.nucCh = r.nucCh; m.sigCh = r.sigCh; m.skipped = r.skipped || 0; if (m.times && m.times.length !== r.n) m.times = null;
+  m.meta = { W: S.W, H: S.H, scale: S.scale, srcW: S.srcW, srcH: S.srcH, n: r.n }; S.n = r.n; m.nC = r.nC; m.labelCh = r.labelCh; m.nucCh = r.nucCh; m.sigCh = SIGNAL ? r.sigCh : -1; m.skipped = r.skipped || 0; if (m.times && m.times.length !== r.n) m.times = null;
   if (m.um == null && r.umpx) { m.um = +r.umpx.toPrecision(5); m.calSrc = r.metaSource + ' metadata'; } if (m.dt == null && r.dtmin) { m.dt = +r.dtmin.toPrecision(5); m.calSrc = r.metaSource + ' metadata'; }
   $('scrub').max = S.n - 1; $('scrub').value = 0; $('bar').hidden = false;
   if (m.res && m.res.T !== r.n) { m.res = null; m.M = null; m.status = 'queued'; setStatus('These images have ' + r.n + ' frames, not the ' + m.meta.n + ' of the saved results, so the saved results for ' + m.name + ' were dropped. Track the movie again.', true); }
@@ -2877,6 +2918,14 @@ function droppedFiles(dt) {
 drop.addEventListener('drop', ev => { ev.preventDefault(); droppedFiles(ev.dataTransfer).then(addFiles, e => setStatus(e.message, true)); });
 $('dirPick').addEventListener('click', () => $('dirFile').click()); $('dirFile').addEventListener('change', ev => { addFiles(ev.target.files); ev.target.value = ''; });
 window.addEventListener('dragover', e => e.preventDefault()); window.addEventListener('drop', e => e.preventDefault());
+// The example movies are files beside the page. A copy of the page opened from disk has no such files and takes them from the project site.
+const EXAMPLE = { dir: 'example/', site: 'https://scratchtracker.org/example/', exp: 'Example plate', movies: [1, 2, 3, 4].map(i => ['untreated_' + i + '.tif', 'Example: untreated ' + i, 'Untreated']).concat([1, 2, 3, 4].map(i => ['tgfb_' + i + '.tif', 'Example: TGFb ' + i, 'TGFb'])) };
+$('exBtn').addEventListener('click', async () => { if (busy) { setStatus('Wait for the current run to finish before adding movies.', true); return; } const b = $('exBtn'); b.disabled = true; let n = 0;
+  try { for (const [file, name, group] of EXAMPLE.movies) { setStatus('Fetching example movie ' + (n + 1) + ' of ' + EXAMPLE.movies.length + '…'); let blob = null; for (const u of [EXAMPLE.dir + file, EXAMPLE.site + file]) { try { const r = await fetch(u); if (r.ok) { blob = await r.blob(); break; } } catch (e) {} }
+      if (!blob) throw new Error('The example movies could not be fetched. They need a connection to scratchtracker.org when the page is opened from a file.');
+      const before = S.movies.length; await addFiles([new File([blob], file, { type: 'image/tiff' })]); const m = S.movies[before]; if (m) { m.name = name; m.group = group; m.exp = EXAMPLE.exp; if (!S.conds.includes(group)) S.conds.push(group); n++; } }
+    renderList(); renderCompare(); setStatus('Example added: four untreated and four TGFb-treated scratches from one plate, at half the recorded size, with pixel size and interval read from the files. Press Track to analyze them.'); }
+  catch (e) { renderList(); setStatus(e.message, true); } b.disabled = false; });
 $('file').addEventListener('change', ev => { const f = Array.from(ev.target.files); ev.target.value = ''; addFiles(f); });
 
 $('run').addEventListener('click', async () => {
@@ -2888,7 +2937,7 @@ $('run').addEventListener('click', async () => {
     const m = S.movies[i]; if (m.noImages) { if (m.res) okN++; continue; } batchLabel = S.movies.length > 1 ? 'Movie ' + (i + 1) + ' of ' + S.movies.length + ': ' : '';
     try { m.status = 'working'; m.err = ''; m.res = null; m.M = null; await loadMovie(i); setProg(0); setStatus(batchLabel + 'Tracking 0%');
       if (m.sigType !== 'intensity' && m.sigCh >= 0 && m.nucCh < 0) throw new Error('A nuclear / cytoplasmic ratio needs a nuclear channel. Set one for this movie.');
-      m.res = await call({ type: 'track', params: Object.assign({ useNuc: m.nucCh >= 0, useSig: m.sigCh >= 0, sigType: m.sigType, static: m.mode === 'static', signalOnly: m.mode === 'signal' }, params, m.nucCh >= 0 && m.nucCh === m.labelCh ? { findGap: false } : {}, m.mode === 'signal' ? Object.assign({ nucSens: 2 }, m.cellDiam ? { nucDiam: m.cellDiam } : {}) : {}) }); m.M = computeMetrics(m); m.status = 'done'; okN++; S.res = m.res; S.M = m.M; renderList(); renderCurrent(); renderCompare(); }
+      m.res = await call({ type: 'track', params: Object.assign({ useNuc: m.nucCh >= 0, useSig: SIGNAL && m.sigCh >= 0, sigType: m.sigType, static: m.mode === 'static', signalOnly: m.mode === 'signal' }, params, m.nucCh >= 0 && m.nucCh === m.labelCh ? { findGap: false } : {}, m.mode === 'signal' ? Object.assign({ nucSens: 2 }, m.cellDiam ? { nucDiam: m.cellDiam } : {}) : {}) }); m.M = computeMetrics(m); m.status = 'done'; okN++; S.res = m.res; S.M = m.M; renderList(); renderCurrent(); renderCompare(); }
     catch (e) { m.status = 'error'; m.err = e.message; renderList(); }
   }
   busy = false; running = false; batchLabel = ''; setProg(null); $('run').disabled = false; setExports();
@@ -2916,7 +2965,26 @@ function gapPath(t) {
   gapPaths.set(t, p); return p;
 }
 const HUES = 24, hueCol = b => 'hsl(' + (b * 360 / HUES) + ' 95% 62%)';
-const SPD = 8, spdCol = b => 'hsl(42 100% ' + (30 + b * 60 / (SPD - 1)) + '%)';
+const SPD = 8;
+// Speed color scales run from slow to fast in one direction of lightness, so that they also read in gray and with color blindness.
+const SPD_N = 32, SPD_PAL = { heat: ['#6b0000', '#b81a0c', '#ea5a16', '#fb9c1c', '#fdd63a', '#fff6a8'], viridis: ['#440154', '#3b528b', '#21918c', '#5ec962', '#fde725'], plasma: ['#0d0887', '#7e03a8', '#cc4778', '#f89540', '#f0f921'], ice: ['#0a2a70', '#1f6fb5', '#3fb6d8', '#a6e3ee', '#ffffff'] };
+let spdLutKey = '', spdLut = null;
+function spdCols() { const key = SPD_PAL[$('oScale').value] ? $('oScale').value : 'heat'; if (key !== spdLutKey) { const st = SPD_PAL[key].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))); spdLut = Array.from({ length: SPD_N }, (_, b) => { const f = b / (SPD_N - 1) * (st.length - 1), i = Math.min(st.length - 2, Math.floor(f)), u = f - i, rgb = st[i].map((v, c) => Math.round(v + (st[i + 1][c] - v) * u)); return { rgb, css: 'rgb(' + rgb.join(',') + ')' }; }); spdLutKey = key; } return spdLut; }
+function niceTop(v) { if (!(v > 0)) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), m = v / p; return +([1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(s => s >= m - 1e-9) * p).toPrecision(6); }
+// Top of the speed scale in display units: the entered value, or one and a half times the 95th percentile of track speed, rounded up (speed over a few steps runs above a track's mean).
+function spdTop(Ms, Us) { const user = +$('oMax').value; return user > 0 ? user : niceTop(1.5 * Math.max(...Ms.map((M, i) => (M.p95 || 1) * Us[i].LF * Us[i].TF))); }
+function speedKey(c, xr, y, s, top, unit) { const lut = spdCols(), w = 112 * s, h = 9 * s, pad = 7 * s, fs = 10.5 * s, x = xr - w - pad, bw = w + 2 * pad, bh = h + 2 * fs + 2 * pad + 5 * s;
+  c.save(); c.fillStyle = 'rgba(0,0,0,.62)'; c.fillRect(x - pad, y, bw, bh); for (let b = 0; b < SPD_N; b++) { c.fillStyle = lut[b].css; c.fillRect(x + b * w / SPD_N, y + pad + fs + 3 * s, w / SPD_N + 0.6, h); }
+  c.fillStyle = '#ffffff'; c.font = '700 ' + fs + 'px Arial, sans-serif'; c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillText('Speed, ' + unit, x, y + pad + fs * 0.85); c.font = fs + 'px Arial, sans-serif'; const yb = y + pad + fs + 3 * s + h + fs; c.fillText('0', x, yb); c.textAlign = 'right'; c.fillText('\u2265 ' + (+top.toPrecision(4)), x + w, yb); c.restore(); return bh; }
+// Local speed at one frame as a soft color layer: the mean over the tracks in each cell of a coarse grid, smoothed, and left clear where there are no tracks.
+let heatCv = null;
+function speedMap(c, R, M, t, ox, oy, topPx, hole) { const { X, Y, drift } = R, g = Math.max(6, Math.round(S.W / 72)), gw = Math.ceil(S.W / g), gh = Math.ceil(S.H / g); let sum = new Float32Array(gw * gh), cnt = new Float32Array(gw * gh);
+  for (const tr of M.tracks) { const k = t - tr.t0; if (k < 1 || k >= tr.n) continue; const o = M.off[tr.id], kb = Math.max(0, k - 3), tb = tr.t0 + kb, px = X[o + k] - drift[2 * t], py = Y[o + k] - drift[2 * t + 1], v = Math.hypot(px - (X[o + kb] - drift[2 * tb]), py - (Y[o + kb] - drift[2 * tb + 1])) / (k - kb), gx = Math.floor((px + ox) / g), gy = Math.floor((py + oy) / g); if (gx < 0 || gy < 0 || gx >= gw || gy >= gh) continue; sum[gy * gw + gx] += v; cnt[gy * gw + gx]++; }
+  const blur = a => { const b = new Float32Array(a.length), o = new Float32Array(a.length); for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const i = y * gw + x; b[i] = (a[i] * 2 + (x ? a[i - 1] : 0) + (x < gw - 1 ? a[i + 1] : 0)) / 4; } for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) { const i = y * gw + x; o[i] = (b[i] * 2 + (y ? b[i - gw] : 0) + (y < gh - 1 ? b[i + gw] : 0)) / 4; } return o; };
+  for (let i = 0; i < 2; i++) { sum = blur(sum); cnt = blur(cnt); }
+  if (!heatCv) heatCv = document.createElement('canvas'); if (heatCv.width !== gw || heatCv.height !== gh) { heatCv.width = gw; heatCv.height = gh; } const hc = heatCv.getContext('2d'), im = hc.createImageData(gw, gh), lut = spdCols();
+  for (let i = 0; i < gw * gh; i++) { if (cnt[i] < 0.08) continue; const rgb = lut[Math.max(0, Math.min(SPD_N - 1, Math.floor(sum[i] / cnt[i] / topPx * SPD_N)))].rgb; im.data[4 * i] = rgb[0]; im.data[4 * i + 1] = rgb[1]; im.data[4 * i + 2] = rgb[2]; im.data[4 * i + 3] = Math.round(255 * Math.min(1, cnt[i] / 0.4)); }
+  hc.putImageData(im, 0, 0); c.save(); if (hole) { const p = new Path2D(); p.rect(0, 0, S.W, S.H); p.addPath(hole.path, new DOMMatrix([1, 0, 0, 1, hole.dx, hole.dy])); c.clip(p, 'evenodd'); } c.globalAlpha = 0.6; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(heatCv, 0, 0, gw * g, gh * g); c.restore(); }
 function draw() {
   const f = S.frames[S.t]; if (!S.W || (!f && !S.res)) return;
   if (!imgData || imgData.width !== S.W || imgData.height !== S.H) { imgData = ctx.createImageData(S.W, S.H); new Uint32Array(imgData.data.buffer).fill(0xff000000); }
@@ -2931,26 +2999,33 @@ function draw() {
   const ox = stab ? 0 : Dx, oy = stab ? 0 : Dy; // points are stored raw; stabilized = raw - drift(frame of the point)
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   if ($('oGap').checked && R.hasGap[t]) { ctx.save(); if (stab) ctx.translate(-Dx, -Dy); ctx.strokeStyle = '#ffe14a'; ctx.lineWidth = 1.6 * lw; ctx.stroke(gapPath(t)); ctx.restore(); }
-  const { X, Y, drift } = R, M = S.M;
+  const { X, Y, drift } = R, M = S.M, U = units(), spdOn = M.tracks.length && !R.signalOnly && !M.isStatic, heat = spdOn && $('oHeat').checked, bySpeed = spdOn && $('oTracks').checked && $('oColor').value === 'speed', topU = spdTop([M], [U]), topPx = topU / (U.LF * U.TF);
+  $('oScaleL').hidden = $('oMaxL').hidden = !(heat || bySpeed); $('oMaxU').textContent = U.spdU;
+  if (heat) speedMap(ctx, R, M, t, ox, oy, topPx, R.hasGap[t] ? { path: gapPath(t), dx: stab ? -Dx : 0, dy: stab ? -Dy : 0 } : null); // the smoothed layer is cut at the cell-free outline
   if ($('oTracks').checked && M.tracks.length) {
-    let mode = $('oColor').value; if (mode === 'sig' && !M.signal) mode = 'one'; const tail = +$('oTail').value, nb = mode === 'dir' ? HUES : mode === 'speed' || mode === 'sig' ? SPD : 1, sgHi = M.signal ? (M.signal.type !== 'intensity' ? Math.max(1e-6, M.signal.peak * 1.2) : Math.max(M.signal.thr * 2, M.signal.peak)) : 1;
+    let mode = $('oColor').value; if (mode === 'sig' && !M.signal) mode = 'one'; const tail = +$('oTail').value, nb = mode === 'dir' ? HUES : mode === 'speed' ? SPD_N : mode === 'sig' ? SPD : 1, sgHi = M.signal ? (M.signal.type !== 'intensity' ? Math.max(1e-6, M.signal.peak * 1.2) : Math.max(M.signal.thr * 2, M.signal.peak)) : 1;
     const paths = Array.from({ length: nb }, () => new Path2D()), dots = Array.from({ length: nb }, () => new Path2D());
     for (const tr of M.tracks) { const k = t - tr.t0; if (k < 0 || k >= tr.n) continue; const o = M.off[tr.id], s = Math.max(0, k - tail);
       const hx = X[o + k] - drift[2 * t] + ox, hy = Y[o + k] - drift[2 * t + 1] + oy;
       let b = 0; const kb = Math.max(0, k - 4);
       if (mode === 'sig') { const v = R.SIG[o + k], val = M.signal.type !== 'intensity' ? v : (v - tr.sigBase) / tr.sigBase; b = isFinite(val) ? Math.max(0, Math.min(SPD - 1, Math.floor(val / sgHi * SPD))) : 0; }
+      else if (mode === 'speed') { // each piece of the trail takes the color of the speed at that moment (over the three steps before it)
+        const cx = j => X[o + j] - drift[2 * (tr.t0 + j)], cy = j => Y[o + j] - drift[2 * (tr.t0 + j) + 1];
+        for (let j = Math.max(1, s + 1); j <= k; j++) { const a = Math.max(0, j - 3); b = Math.max(0, Math.min(SPD_N - 1, Math.floor(Math.hypot(cx(j) - cx(a), cy(j) - cy(a)) / (j - a) / topPx * SPD_N))); paths[b].moveTo(cx(j - 1) + ox, cy(j - 1) + oy); paths[b].lineTo(cx(j) + ox, cy(j) + oy); }
+        dots[b].moveTo(hx + 1.8 * lw, hy); dots[b].arc(hx, hy, 1.8 * lw, 0, 6.2832); continue; }
       else if (nb > 1 && k > kb) { const tb = tr.t0 + kb, vx = (X[o + k] - drift[2 * t]) - (X[o + kb] - drift[2 * tb]), vy = (Y[o + k] - drift[2 * t + 1]) - (Y[o + kb] - drift[2 * tb + 1]);
-        b = mode === 'dir' ? Math.floor(((Math.atan2(-vy, vx) / (2 * Math.PI) + 1) % 1) * HUES) % HUES : Math.min(SPD - 1, Math.floor(Math.hypot(vx, vy) / (k - kb) / M.p95 * SPD)); }
+        b = Math.floor(((Math.atan2(-vy, vx) / (2 * Math.PI) + 1) % 1) * HUES) % HUES; }
       const p = paths[b];
       for (let j = s; j <= k; j++) { const tj = tr.t0 + j, x = X[o + j] - drift[2 * tj] + ox, y = Y[o + j] - drift[2 * tj + 1] + oy; if (j === s) p.moveTo(x, y); else p.lineTo(x, y); }
       dots[b].moveTo(hx + 1.8 * lw, hy); dots[b].arc(hx, hy, 1.8 * lw, 0, 6.2832); }
     ctx.lineWidth = 1.1 * lw;
-    for (let b = 0; b < nb; b++) { const c = mode === 'dir' ? hueCol(b) : mode === 'speed' ? spdCol(b) : mode === 'sig' ? 'hsl(190 100% ' + (22 + b * 68 / (SPD - 1)) + '%)' : '#5dff8a'; ctx.strokeStyle = c; ctx.fillStyle = c; ctx.globalAlpha = 0.85; ctx.stroke(paths[b]); ctx.globalAlpha = 1; ctx.fill(dots[b]); }
+    for (let b = 0; b < nb; b++) { const c = mode === 'dir' ? hueCol(b) : mode === 'speed' ? spdCols()[b].css : mode === 'sig' ? 'hsl(190 100% ' + (22 + b * 68 / (SPD - 1)) + '%)' : '#5dff8a'; ctx.strokeStyle = c; ctx.fillStyle = c; ctx.globalAlpha = 0.85; ctx.stroke(paths[b]); ctx.globalAlpha = 1; ctx.fill(dots[b]); }
     if (mode === 'dir') { // heading key
       const r = 26 * lw, cx = S.W - r - 12 * lw, cy = r + 12 * lw; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.arc(cx, cy, r + 5 * lw, 0, 6.2832); ctx.fill();
       for (let b = 0; b < HUES; b++) { const a0 = -(b + 1) * 2 * Math.PI / HUES, a1 = -b * 2 * Math.PI / HUES; ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1); ctx.arc(cx, cy, r * 0.55, a1, a0, true); ctx.closePath(); ctx.fillStyle = hueCol(b); ctx.fill(); }
     }
   }
+  if (heat || bySpeed) speedKey(ctx, S.W - 12 * lw, (bySpeed || !$('oTracks').checked || $('oColor').value !== 'dir' ? 12 : 82) * lw, lw, topU, U.spdU);
   if (R.hasNuc && $('oNuc').checked) { const p = new Path2D(), n = R.len.length; for (let i = 0; i < n; i++) { if (R.kind[i] !== 2 || R.len[i] < M.minLen) continue; const k = t - R.t0[i]; if (k < 0 || k >= R.len[i]) continue; const o = M.off[i], x = X[o + k] - drift[2 * t] + ox, y = Y[o + k] - drift[2 * t + 1] + oy, r = Math.max(3 * lw, (R.params.nucDiam || 12) * 0.45); p.moveTo(x + r, y); p.arc(x, y, r, 0, 6.2832); } ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.2 * lw; ctx.stroke(p); }
   if ($('oRef').checked) { const p = new Path2D(), n = R.len.length; for (let i = 0; i < n; i++) { if (R.kind[i] !== 1) continue; const k = t - R.t0[i]; if (k < 0 || k >= R.len[i]) continue; const o = M.off[i], x = X[o + k] - drift[2 * t] + ox, y = Y[o + k] - drift[2 * t + 1] + oy; p.moveTo(x + 2.2 * lw, y); p.arc(x, y, 2.2 * lw, 0, 6.2832); } ctx.fillStyle = '#38c6ff'; ctx.fill(p); }
 }
@@ -2959,7 +3034,7 @@ function tick(ts) { if (!S.playing) return; if (ts - lastTick > 110) { lastTick 
 function stop() { S.playing = false; cancelAnimationFrame(raf); $('play').textContent = 'Play'; }
 $('play').addEventListener('click', () => { if (S.playing) return stop(); if (S.n < 2) return; S.playing = true; $('play').textContent = 'Pause'; raf = requestAnimationFrame(tick); });
 $('scrub').addEventListener('input', e => { stop(); S.t = +e.target.value; draw(); });
-['oTracks', 'oColor', 'oTail', 'oGap', 'oRef', 'oStab', 'oNuc'].forEach(id => $(id).addEventListener('change', draw));
+['oTracks', 'oColor', 'oTail', 'oGap', 'oRef', 'oStab', 'oNuc', 'oHeat', 'oScale', 'oMax'].forEach(id => $(id).addEventListener('change', draw));
 window.addEventListener('resize', draw);
 
 /* ---------- results ---------- */
@@ -3228,6 +3303,39 @@ function dotChart(card, groups, unit) { // one dot per movie, mean bar and SD wh
       c.addEventListener('pointermove', ev => { const cr = card.getBoundingClientRect(); tip.textContent = it.name + ': ' + fmt(it.v) + ' ' + unit; tip.style.left = Math.max(110, Math.min(cr.width - 110, ev.clientX - cr.left)) + 'px'; tip.style.top = (ev.clientY - cr.top) + 'px'; tip.hidden = false; });
       c.addEventListener('pointerleave', () => { tip.hidden = true; }); }); });
 }
+/* Principal components of the movies over every measure that all of them have. Descriptive only: it shows which movies resemble each other
+   across the measures and which measures move together. The measures are standardized, so their units do not weigh in. */
+// Cell-free area at the start of a movie as a share of the field, for the check that conditions began with similar wounds.
+function startPct(m) { const M = m.M; if (!M || !M.anyGap || !M.area) return NaN; const b = M.base >= 0 ? M.base : M.firstGap; return b >= 0 && m.meta ? M.area[b] / (m.meta.W * m.meta.H) * 100 : NaN; }
+function pcaOf(ms) { const use = [], drop = [], cols = {};
+  for (const k of Object.keys(CMP)) { const v = ms.map(m => movieValue(m, k)), ok = v.every(isFinite), mu = ok ? v.reduce((a, b) => a + b, 0) / v.length : 0; if (ok && v.some(x => Math.abs(x - mu) > 1e-12 * (Math.abs(mu) + 1))) { use.push(k); cols[k] = v; } else if (v.some(isFinite)) drop.push(k); }
+  if (ms.length < 3 || use.length < 2) return null; const P = Stats.pca(ms.map((_, i) => use.map(k => cols[k][i]))); return P && { P, use, drop, ms }; }
+function hullOf(pts) { const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = []; for (const q2 of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q2) <= 0) lo.pop(); lo.push(q2); } for (const q2 of p.slice().reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q2) <= 0) up.pop(); up.push(q2); } return lo.slice(0, -1).concat(up.slice(0, -1)); }
+function pcaScatter(card, D, order) { const { P, ms } = D, pc = c => 'PC' + (c + 1) + ' (' + fmt(P.explained[c] * 100, 0) + '% of variance)', nC = Math.min(3, P.values.length);
+  card._csv = () => 'movie,condition,' + Array.from({ length: nC }, (_, c) => 'PC' + (c + 1)).join(',') + '\n' + ms.map((m, i) => [q(m.name), q(m.group || ''), ...P.scores[i].slice(0, nC).map(v => +v.toPrecision(6))].join(',')).join('\n') + '\n';
+  const { Wd, Hd, L, Rm, Tm, B } = box(300, 52, 16, 12, 46), svg = sv('svg', { viewBox: '0 0 ' + Wd + ' ' + Hd, role: 'img', 'aria-label': 'Movies on the first two principal components, colored by condition' }, card);
+  const ax = c => { const v = P.scores.map(s => s[c]), a = Math.max(1e-9, ...v.map(Math.abs)) * 1.12; return niceTicks(-a, a, 4); }, xt = ax(0), yt = ax(1), X = v => L + (v - xt[0]) / (xt[xt.length - 1] - xt[0]) * (Wd - L - Rm), Y = v => Tm + (1 - (v - yt[0]) / (yt[yt.length - 1] - yt[0])) * (Hd - Tm - B), dec = t => (Math.abs(t[1] - t[0]) >= 1 ? 0 : 1);
+  for (const v of yt) { sv('line', { x1: L, x2: Wd - Rm, y1: Y(v), y2: Y(v), class: 'grid', stroke: 'var(--line)', 'stroke-width': v === 0 ? 1.2 : 0.6 }, svg); sv('text', { x: L - 7, y: Y(v) + 4, 'text-anchor': 'end', class: 'yax' }, svg).textContent = fmt(v, dec(yt)); }
+  for (const v of xt) { sv('line', { x1: X(v), x2: X(v), y1: Tm, y2: Hd - B, class: 'grid', stroke: 'var(--line)', 'stroke-width': v === 0 ? 1.2 : 0.6 }, svg); sv('text', { x: X(v), y: Hd - B + 15, 'text-anchor': 'middle' }, svg).textContent = fmt(v, dec(xt)); } svg.dataset.l = L;
+  axisLines(svg, L, Wd - Rm, Tm, Hd - B, yt.map(Y), xt.map(X));
+  sv('text', { x: (L + Wd - Rm) / 2, y: Hd - 8, 'text-anchor': 'middle' }, svg).textContent = pc(0); sv('text', { x: 12, y: (Tm + Hd - B) / 2, 'text-anchor': 'middle', transform: 'rotate(-90 12 ' + (Tm + Hd - B) / 2 + ')' }, svg).textContent = pc(1);
+  const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; card.append(tip); const lg = [];
+  for (const g of order) { const idx = ms.map((m, i) => (m.group === g ? i : -1)).filter(i => i >= 0); if (!idx.length) continue; lg.push({ name: g + ' (n = ' + idx.length + ')', color: groupColor(g) });
+    if (idx.length >= 3) { const h = hullOf(idx.map(i => [X(P.scores[i][0]), Y(P.scores[i][1])])); if (h.length >= 3) sv('polygon', { points: h.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' '), fill: groupColor(g), 'fill-opacity': 0.1, stroke: groupColor(g), 'stroke-opacity': 0.55, 'stroke-width': 1, 'stroke-linejoin': 'round' }, svg); } }
+  ms.forEach((m, i) => { const c = sv('circle', { cx: X(P.scores[i][0]), cy: Y(P.scores[i][1]), r: 5.5, fill: groupColor(m.group), stroke: 'var(--chart)', 'stroke-width': 2 }, svg);
+    c.addEventListener('pointermove', ev => { const cr = card.getBoundingClientRect(); tip.textContent = m.name + (m.group ? ' (' + m.group + ')' : '') + ': PC1 ' + fmt(P.scores[i][0], 2) + ', PC2 ' + fmt(P.scores[i][1], 2); tip.style.left = Math.max(110, Math.min(cr.width - 110, ev.clientX - cr.left)) + 'px'; tip.style.top = (ev.clientY - cr.top) + 'px'; tip.hidden = false; }); c.addEventListener('pointerleave', () => { tip.hidden = true; }); });
+  if (lg.length) { const d = document.createElement('div'); d.className = 'legend'; d.style.flexWrap = 'wrap'; for (const s of lg) { const sp = document.createElement('span'), i = document.createElement('i'); i.style.background = s.color; sp.append(i, s.name); d.append(sp); } card.append(d); } }
+function pcaLoadings(card, D) { const { P, use } = D, nC = Math.min(3, P.values.length), cols = ['var(--ink)', 'var(--muted)'], f = STYLE.font / 11.5, rh = Math.round(30 * f);
+  card._csv = () => 'measure,' + Array.from({ length: nC }, (_, c) => 'loading_PC' + (c + 1)).join(',') + '\n' + use.map((k, j) => [q(CMP[k].label), ...Array.from({ length: nC }, (_, c) => +P.loadings[c][j].toPrecision(6))].join(',')).join('\n') + '\nshare of variance,' + P.explained.slice(0, nC).map(v => +v.toPrecision(6)).join(',') + '\n';
+  const bx = box(260, 168, 16, 12, 46), { Wd, L, Rm, Tm, B } = bx, Hd = Tm + use.length * rh + B, svg = sv('svg', { viewBox: '0 0 ' + Wd + ' ' + Hd, role: 'img', 'aria-label': 'Loading of each measure on the first two principal components' }, card), X = v => L + (v + 1) / 2 * (Wd - L - Rm), maxCh = Math.max(8, Math.floor((L - 14) / (STYLE.font * 0.54)));
+  for (const v of [-1, -0.5, 0, 0.5, 1]) { sv('line', { x1: X(v), x2: X(v), y1: Tm, y2: Hd - B, class: 'grid', stroke: 'var(--line)', 'stroke-width': v === 0 ? 1.2 : 0.6 }, svg); sv('text', { x: X(v), y: Hd - B + 15, 'text-anchor': 'middle' }, svg).textContent = v === 0 ? '0' : fmt(v, 1); } svg.dataset.l = L;
+  axisLines(svg, L, Wd - Rm, Tm, Hd - B, [], [-1, -0.5, 0, 0.5, 1].map(X)); sv('text', { x: (L + Wd - Rm) / 2, y: Hd - 8, 'text-anchor': 'middle' }, svg).textContent = 'Correlation with the component';
+  const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; card.append(tip);
+  use.map((k, j) => ({ k, j })).sort((a, b) => P.loadings[0][b.j] - P.loadings[0][a.j]).forEach(({ k, j }, r) => { const y = Tm + r * rh, lab = ({ closed: 'Wound closed at the end', depth: 'Response depth', vin: 'Velocity toward wound' })[k] || CMP[k].label, bh = Math.max(5, rh * 0.3);
+    sv('text', { x: L - 8, y: y + rh / 2 + 4, 'text-anchor': 'end', fill: 'var(--ink)' }, svg).textContent = lab.length > maxCh ? lab.slice(0, maxCh - 1) + '…' : lab;
+    for (let c = 0; c < 2; c++) { const v = P.loadings[c][j], b = sv('rect', { x: Math.min(X(0), X(v)), y: y + rh / 2 - bh - 1 + c * (bh + 2), width: Math.max(0.8, Math.abs(X(v) - X(0))), height: bh, fill: cols[c], rx: 1.5 }, svg);
+      b.addEventListener('pointermove', ev => { const cr = card.getBoundingClientRect(); tip.textContent = lab + ': PC1 ' + fmt(P.loadings[0][j], 2) + ', PC2 ' + fmt(P.loadings[1][j], 2); tip.style.left = Math.max(110, Math.min(cr.width - 110, ev.clientX - cr.left)) + 'px'; tip.style.top = (ev.clientY - cr.top) + 'px'; tip.hidden = false; }); b.addEventListener('pointerleave', () => { tip.hidden = true; }); } });
+  const d = document.createElement('div'); d.className = 'legend'; d.style.flexWrap = 'wrap'; for (let c = 0; c < 2; c++) { const sp = document.createElement('span'), i = document.createElement('i'); i.style.background = cols[c]; sp.append(i, 'PC' + (c + 1) + ' (' + fmt(P.explained[c] * 100, 0) + '%)'); d.append(sp); } card.append(d); }
 function boxChart(card, items, unit) { // per-track distribution per movie: 5th, 25th, 50th, 75th, 95th percentiles
   card._csv = () => 'movie,tracks,p5,p25,median,p75,p95\n' + items.map(it => [q(it.name), it.vals.length].concat([0.05, 0.25, 0.5, 0.75, 0.95].map(p => it.vals.length ? +quant(it.vals, p).toPrecision(5) : '')).join(',')).join('\n') + '\n';
   const { Wd, Hd, L, Rm, Tm, B } = box(260, 52, 14, 12, 46), svg = sv('svg', { viewBox: '0 0 ' + Wd + ' ' + Hd, role: 'img', 'aria-label': 'Per-track distributions by movie' }, card);
@@ -3250,9 +3358,9 @@ function boxChart(card, items, unit) { // per-track distribution per movie: 5th,
 function renderCompare() {
   const ms = doneMovies(), sec = $('compare'); sec.hidden = ms.length < 2; $('cmpCount').textContent = ms.length < 2 ? '' : ms.length; setExports(); if (ms.length < 2) return;
   const key = $('cmpMetric').value, c = CMP[key], U = cmpUnits(ms[0]), unit = c.unit(U), order = groupOrder().filter(g => ms.some(m => m.group === g)), byExp = $('cmpUnit').value === 'exp';
-  const groups = order.map(g => { let items = ms.filter(m => m.group === g).map(m => ({ name: m.name, exp: m.exp, v: movieValue(m, key) }));
+  const grpOf = key => order.map(g => { let items = ms.filter(m => m.group === g).map(m => ({ name: m.name, exp: m.exp, v: movieValue(m, key) }));
     if (byExp) { const e = new Map(); for (const it of items) { const k = it.exp || it.name; if (!e.has(k)) e.set(k, []); if (isFinite(it.v)) e.get(k).push(it.v); } items = [...e].map(([k, v]) => ({ name: (k) + ' (' + v.length + (v.length === 1 ? ' movie)' : ' movies)'), v: v.length ? v.reduce((a, b) => a + b, 0) / v.length : NaN })); }
-    return { name: g, color: groupColor(g), items }; });
+    return { name: g, color: groupColor(g), items }; }), groups = grpOf(key);
   const legend = groups.map(g => ({ name: g.name, color: g.color }));
   chartHost = $('cmpCharts'); chartHost.textContent = ''; $('cmpNav').textContent = 'Jump to'; ASM = []; let asmMark = 0; const since = () => { const a = [...chartHost.children].slice(asmMark).filter(e => e.classList.contains('chart')); asmMark = chartHost.children.length; return a; };
   chartGroup('Selected measure: ' + c.label.toLowerCase());
@@ -3263,7 +3371,13 @@ function renderCompare() {
   const sharedY = jobs => { let lo = 0, hi = -Infinity, xa = Infinity, xb2 = -Infinity; for (const [set, curveOf] of jobs) for (const sr of condCurves(set, curveOf, mode, legend).series) { sr.x.forEach((x, i) => { if (isFinite(sr.y[i])) { if (x < xa) xa = x; if (x > xb2) xb2 = x; } }); for (const arr of [sr.y, sr.band && sr.band.lo, sr.band && sr.band.hi]) for (const v of arr || []) if (isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; } } if (!(hi > lo)) return null; const t = niceTicks(lo, hi, 5), r = [t[0], t[t.length - 1]]; r.x = [xa, xb2]; return r; };
   const curve = (title, sub, set, curveOf, o) => { const cs = condCurves(set, curveOf, mode, legend); if (cs.series.length) { const cd = chartCard(title, sub + bandNote + (o.vlines && o.vlines.length ? phaseNote : '')); if (o.tag) cd._tag = o.tag; lineChart(cd, Object.assign({ legend: cs.legend, series: cs.series }, o)); } };
   const gapMs = ms.filter(m => m.M.anyGap && m.M.firstGap >= 0), live = ms.filter(m => !m.M.isStatic && !m.res.signalOnly), timeAx = { xLabel: 'Time (' + U.tU + ')', xTip: v => (U.dt ? fmt(v, 2) + ' h' : 'frame ' + (v + 1)), vlines: order.flatMap(g => condPhaseLines(live.filter(m => m.group === g), groupColor(g), false)) }, phaseNote = timeAx.vlines.length ? ' Vertical lines in the color of each condition mark its mean time of first contact (dashed) and of closure (solid).' : '', tOfM = (m, n) => { const Um = cmpUnits(m); return Array.from({ length: n }, (_, t) => Um.tOf(t)); };
-  since(); if (gapMs.length || live.length) chartGroup('Over time');
+  since();
+  { const D = pcaOf(ms); if (D) { const P = D.P, names = ks => ks.map(k => CMP[k].label.charAt(0).toLowerCase() + CMP[k].label.slice(1)).join(', ');
+      chartGroup('All measures together', 'Principal components of the movies over the ' + D.use.length + ' measures that every movie has (' + names(D.use) + '). Each measure is standardized first, so units do not weigh in. The first two components hold ' + fmt((P.explained[0] + P.explained[1]) * 100, 0) + '% of the variance. This is a description of ' + ms.length + ' movies and not a test.' + (D.drop.length ? ' Left out, because not every movie has a value or the values do not vary: ' + names(D.drop) + '.' : ''));
+      pcaScatter(Object.assign(chartCard('Principal components: movies', 'One dot per movie. Movies that lie close together are alike across the measures. An outline joins the movies of a condition with three or more.'), { _tag: 'movies' }), D, order);
+      pcaLoadings(Object.assign(chartCard('Principal components: measures', 'Correlation of each measure with the first two components, sorted by the first. Measures with long bars of the same sign move together across the movies. The sign of a component is arbitrary.'), { _tag: 'measures' }), D);
+      figSet('Principal components', since(), 2); } }
+  if (gapMs.length || live.length) chartGroup('Over time');
   curve('Wound closure', 'Cell-free area as a share of its value in the first in-focus frame. A closed wound reads 0.', gapMs, m => { const b = m.M.area[m.M.base >= 0 ? m.M.base : m.M.firstGap]; return { x: tOfM(m, m.M.area.length), y: m.M.area.map(v => v / b * 100) }; }, Object.assign({ yLabel: '% of initial area', unit: '%', aria: 'Wound closure over time by condition' }, timeAx));
   curve('Speed over time', 'Mean step speed of all tracks in each frame.', live, m => { const u = cmpUnits(m), n = m.res.T - 1; return { x: tOfM(m, n), y: m.M.fSpeed.slice(0, n).map(v => v * u.LF * u.TF) }; }, Object.assign({ yLabel: 'Speed (' + U.spdU + ')', unit: U.spdU, aria: 'Mean speed over time by condition' }, timeAx));
   curve('Wound-directed velocity over time', 'Mean velocity component toward the nearest cell-free area. Negative values are retreat.', live.filter(m => m.M.anyGap), m => { const u = cmpUnits(m), n = m.res.T - 1; return { x: tOfM(m, n), y: m.M.fIn.slice(0, n).map(v => v * u.LF * u.TF) }; }, Object.assign({ yLabel: 'Velocity toward the wound (' + U.spdU + ')', unit: U.spdU, aria: 'Wound-directed velocity over time by condition' }, timeAx));
@@ -3321,21 +3435,41 @@ function renderCompare() {
   else {
     para(usePerm ? 'Permutation test on the ANOVA F statistic across ' + r.k + ' conditions (' + r.N + ' ' + unitW + '): p = ' + pf(r.p) + (r.exact ? ', exact over all ' + r.n.toLocaleString('en-US') + ' relabelings' : ', from ' + r.n.toLocaleString('en-US') + ' random relabelings') + '. Pairwise tests permute the two conditions on the difference of means, and their p values are Holm adjusted.' : useKW ? 'Kruskal-Wallis across ' + r.k + ' conditions (' + r.N + ' ' + unitW + '): H(' + r.df + ') = ' + fmt(r.H, 2) + ', p = ' + pf(r.p) + '. Pairwise comparisons are Dunn tests on mean ranks with tie correction, and their p values are Holm adjusted.'
       : 'One-way ANOVA across ' + r.k + ' conditions (' + r.N + ' ' + unitW + '): F(' + r.d1 + ', ' + r.d2 + ') = ' + fmt(r.F, 2) + ', p = ' + pf(r.p) + '. Pairwise p values below are Tukey-Kramer adjusted.');
-    const tb = document.createElement('table'), hd = tb.insertRow(); ['Condition A', 'Condition B', (useKW ? 'Median B − median A' : 'Mean B − mean A') + (unit ? ' (' + unit + ')' : ''), useKW ? 'z' : usePerm ? 'Unadjusted p' : 'q', 'Adjusted p', ''].forEach(t => { const th = document.createElement('th'); th.textContent = t; hd.append(th); });
-    for (const pr of r.pairs) { const tr = tb.insertRow(); [pr.a, pr.b].forEach(t => { tr.insertCell().textContent = t; }); [fmt(pr.diff), usePerm ? pf(pr.raw) : fmt(useKW ? pr.z : pr.q, 2), pf(pr.p)].forEach(t => { const td = tr.insertCell(); td.className = 'n'; td.textContent = t; });
+    const tb = document.createElement('table'), hd = tb.insertRow(); ['Condition A', 'Condition B', (useKW ? 'Median B − median A' : 'Mean B − mean A') + (unit ? ' (' + unit + ')' : ''), ...(useKW ? ['Cliff’s delta'] : ['95% interval', 'Hedges g (95% interval)']), useKW ? 'z' : usePerm ? 'Unadjusted p' : 'q', 'Adjusted p', ''].forEach(t => { const th = document.createElement('th'); th.textContent = t; hd.append(th); });
+    const valsOf = nm => (gv.find(x => x.name === nm) || { values: [] }).values;
+    for (const pr of r.pairs) { const tr = tb.insertRow(), ef = Stats.effect(valsOf(pr.a), valsOf(pr.b)); [pr.a, pr.b].forEach(t => { tr.insertCell().textContent = t; }); [fmt(pr.diff), ...(!ef ? (useKW ? [''] : ['', '']) : useKW ? [fmt(ef.cliff, 2)] : [fmt(ef.lo) + ' to ' + fmt(ef.hi), fmt(ef.g, 2) + ' (' + fmt(ef.gLo, 2) + ' to ' + fmt(ef.gHi, 2) + ')']), usePerm ? pf(pr.raw) : fmt(useKW ? pr.z : pr.q, 2), pf(pr.p)].forEach(t => { const td = tr.insertCell(); td.className = 'n'; td.textContent = t; });
       const td = tr.insertCell(), pl = document.createElement('span'); pl.className = 'pill ' + (pr.p < 0.05 ? 'ok' : 'warn'); pl.textContent = pr.p < 0.05 ? 'p < 0.05' : 'not significant'; td.append(pl); }
     const w = document.createElement('div'); w.style.overflowX = 'auto'; w.append(tb); box.append(w);
+    para(useKW ? 'Cliff’s delta is the share of pairs of ' + unitW + ' in which B is above A minus the share in which A is above B; it runs from −1 to 1.' : 'The interval of the difference is a Welch interval for that pair alone and is not adjusted for the number of pairs. Hedges g is the difference in pooled standard deviations with a small-sample correction; its interval is approximate when there are few ' + unitW + '.').style.marginTop = '8px';
     const left = groups.filter(g => g.items.filter(i => isFinite(i.v)).length < 2).map(g => g.name);
     if (left.length) para('Not tested because they have fewer than two movies with a value: ' + left.join(', ') + '.').style.marginTop = '8px';
     if (usePerm) { const sm = Math.min(...r.pairs.map(p => 1 / p.n)); para('A permutation test makes no distributional assumption, but its smallest attainable p value is set by the number of relabelings. For the smallest pair here that floor is ' + pf(sm) + (sm > 0.05 ? ', so that pair cannot reach p < 0.05 at this sample size.' : '.')).style.marginTop = '8px'; }
     else if (useKW) { const minN = Math.min(...r.groups.map(g => g.n)); if (minN < 5) para('These p values use the chi-square and normal approximations, which are rough below about five movies per condition. With ' + minN + ' in the smallest condition, the smallest p value a rank test can reach is limited, so a real difference may not register.').style.marginTop = '8px'; }
     else if (r.d2 < 6) para('With ' + r.N + ' ' + unitW + ' the test has little power and cannot check its own assumptions of normality and equal variance.').style.marginTop = '8px';
   }
+  // every measure, adjusted for the number of measures tested
+  { const keys = Object.keys(CMP).filter(k => SIGNAL || !/^sig/.test(k)), rows = keys.map(k => { const G = grpOf(k).map(g => ({ name: g.name, values: g.items.map(i => i.v) })), rr = useKW ? Stats.kruskal(G) : usePerm ? Stats.permutation(G) : Stats.oneWay(G), ow = useKW ? null : usePerm ? Stats.oneWay(G) : rr; return rr && { k, rr, es: useKW ? rr.H / (rr.N - 1) : ow ? ow.eta2 : NaN }; }).filter(Boolean);
+    if (rows.length > 1) { const adj = Stats.holm(rows.map(o => o.rr.p)); rows.forEach((o, i) => { o.adj = adj[i]; }); rows.sort((a, b) => a.rr.p - b.rr.p);
+      const h2 = document.createElement('h3'); h2.textContent = 'Every measure, adjusted for the number of measures'; h2.style.marginTop = '18px'; box.append(h2);
+      para('Each measure is tested across the conditions with the test chosen above. Testing ' + rows.length + ' measures raises the chance that one of them passes by accident, and the adjusted p value (Holm) accounts for that. The measures are correlated, which makes the adjustment conservative. The effect size is the share of the variation between ' + unitW + ' that lies between conditions (' + (useKW ? 'epsilon squared, from ranks' : 'eta squared') + ').');
+      const t2 = document.createElement('table'), h3 = t2.insertRow(); t2.id = 'cmpAll'; ['Measure', useKW ? 'H' : usePerm ? 'Relabelings' : 'F', 'p', 'Adjusted p', useKW ? 'ε²' : 'η²', ''].forEach(x => { const th = document.createElement('th'); th.textContent = x; h3.append(th); });
+      for (const o of rows) { const tr = t2.insertRow(); tr.insertCell().textContent = CMP[o.k].label; [useKW ? fmt(o.rr.H, 2) : usePerm ? o.rr.n.toLocaleString('en-US') + (o.rr.exact ? ' (all)' : '') : fmt(o.rr.F, 2), pf(o.rr.p), pf(o.adj), fmt(o.es, 2)].forEach(x => { const td = tr.insertCell(); td.className = 'n'; td.textContent = x; }); const td = tr.insertCell(), pl = document.createElement('span'); pl.className = 'pill ' + (o.adj < 0.05 ? 'ok' : 'warn'); pl.textContent = o.adj < 0.05 ? 'adjusted p < 0.05' : 'not significant'; td.append(pl); }
+      const w2 = document.createElement('div'); w2.style.overflowX = 'auto'; w2.append(t2); box.append(w2); } }
+  // design checks: independent experiments, and equal starting wounds
+  { const notes = [], exps = new Set(ms.map(m => (m.exp || '').trim()).filter(Boolean)), named = ms.filter(m => (m.exp || '').trim()).length;
+    if (!exps.size) notes.push(['Experiments', 'No experiment is named for these movies. If they come from one plate or one day, they are replicates within one experiment, and the tests above speak for that experiment only. Name the experiment of each movie in the Movies panel; conditions can then be compared with the experiment as the replicate.', true]);
+    else if (exps.size === 1) notes.push(['Experiments', 'Every movie comes from one experiment (' + [...exps][0] + '). The movies are then replicates within that experiment, and the tests above speak for it alone. Independent experiments are needed to generalize.', true]);
+    else if (!byExp) notes.push(['Experiments', exps.size + ' experiments are named' + (named < ms.length ? ' (' + (ms.length - named) + ' movies have none)' : '') + '. The tests above use the movie as the replicate; choose the experiment as the replicate to test at the level at which the experiments were repeated.', false]);
+    const sG = order.map(g => ({ name: g, values: ms.filter(m => m.group === g).map(startPct).filter(isFinite) })).filter(g => g.values.length), mean = v => v.reduce((a, b) => a + b, 0) / v.length;
+    if (sG.length >= 2) { const mu = sG.map(g => mean(g.values)), r0 = Stats.oneWay(sG), ratio = Math.max(...mu) / Math.max(1e-9, Math.min(...mu)), flag = (r0 && r0.p < 0.05) || ratio > 1.25, list = sG.map((g, i) => g.name + ' ' + fmt(mu[i], 1) + '%').join(', ');
+      notes.push(['Starting wound', flag ? 'The starting cell-free area differs between conditions: ' + list + ' of the field' + (r0 ? ' (one-way ANOVA p = ' + pf(r0.p) + ')' : '') + '. Closure in percent and the time to half closure depend on how wide the wound was at the start. Front speed per edge and the track measures do not, so give them more weight in this comparison.' : 'The starting cell-free area is similar across conditions: ' + list + ' of the field' + (r0 ? ' (one-way ANOVA p = ' + pf(r0.p) + ')' : '') + '.', flag]); }
+    if (notes.length) { const h2 = document.createElement('h3'); h2.textContent = 'Design checks'; h2.style.marginTop = '18px'; box.append(h2); const ul = document.createElement('ul'); ul.id = 'cmpDesign'; ul.className = 'design';
+      for (const [k, txt, warn] of notes) { const li = document.createElement('li'), b = document.createElement('strong'); b.textContent = k + '. '; li.append(b, txt); if (warn) li.className = 'warn'; ul.append(li); } box.append(ul); } }
   // per-movie table
   const tb = $('cmpTable'); tb.textContent = ''; const hd = tb.insertRow();
-  ['#', 'Movie', 'Condition', 'Experiment', 'Frames', 'Tracks', 'Median speed (' + U.spdU + ')', 'Directionality', 'Toward wound (' + U.spdU + ')', 'Closure (' + CMP.closure.unit(U) + ')', 'Front speed (' + U.spdU + ')', 'Closed (%)', 'Order', 'Corr. length (' + U.lenU + ')', 'MSD exponent'].forEach(t => { const th = document.createElement('th'); th.textContent = t; hd.append(th); });
+  ['#', 'Movie', 'Condition', 'Experiment', 'Frames', 'Tracks', 'Median speed (' + U.spdU + ')', 'Directionality', 'Toward wound (' + U.spdU + ')', 'Closure (' + CMP.closure.unit(U) + ')', 'Front speed (' + U.spdU + ')', 'Closed (%)', 'Start area (% of field)', 'Order', 'Corr. length (' + U.lenU + ')', 'MSD exponent'].forEach(t => { const th = document.createElement('th'); th.textContent = t; hd.append(th); });
   ms.forEach((m, i) => { const tr = tb.insertRow(); tr.insertCell().textContent = i + 1; tr.insertCell().textContent = m.name; const g = tr.insertCell(), sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = groupColor(m.group); g.append(sw, m.group); g.style.textAlign = 'left'; const ex = tr.insertCell(); ex.textContent = m.exp || ''; ex.style.textAlign = 'left';
-    [m.meta.n, m.M.tracks.length.toLocaleString('en-US'), fmt(movieValue(m, 'speed')), fmt(movieValue(m, 'dirn'), 2), fmt(movieValue(m, 'vin')), fmt(movieValue(m, 'closure')), fmt(movieValue(m, 'front')), fmt(movieValue(m, 'closed'), 1), fmt(movieValue(m, 'order'), 2), fmt(movieValue(m, 'corrLen'), 0), fmt(movieValue(m, 'alpha'), 2)].forEach(t => { const td = tr.insertCell(); td.className = 'n'; td.textContent = t; }); });
+    [m.meta.n, m.M.tracks.length.toLocaleString('en-US'), fmt(movieValue(m, 'speed')), fmt(movieValue(m, 'dirn'), 2), fmt(movieValue(m, 'vin')), fmt(movieValue(m, 'closure')), fmt(movieValue(m, 'front')), fmt(movieValue(m, 'closed'), 1), fmt(startPct(m), 1), fmt(movieValue(m, 'order'), 2), fmt(movieValue(m, 'corrLen'), 0), fmt(movieValue(m, 'alpha'), 2)].forEach(t => { const td = tr.insertCell(); td.className = 'n'; td.textContent = t; }); });
 }
 ['cmpMetric', 'cmpTest', 'cmpUnit'].forEach(id => $(id).addEventListener('change', renderCompare));
 const q = v => '"' + String(v).replace(/"/g, '""') + '"';
@@ -3350,7 +3484,7 @@ function csvAllTracks() {
   for (const m of doneMovies()) { const lines = Metrics.csvSummary(m.M, cmpUnits(m)).trimEnd().split('\n'); if (!out) out = 'movie,condition,experiment,' + lines[0] + '\n'; const pre = q(m.name) + ',' + q(m.group) + ',' + q(m.exp || '') + ','; for (let i = 1; i < lines.length; i++) out += pre + lines[i] + '\n'; }
   return out;
 }
-const TOOL_VERSION = '0.30.1';
+const TOOL_VERSION = '0.33.0';
 function analysisRecord() {
   return JSON.stringify({ tool: 'scratchtracker', version: TOOL_VERSION, created: new Date().toISOString(), min_track_frames: +$('minLen').value | 0,
     movies: doneMovies().map(m => { const U = units(m), vals = {}; for (const k of Object.keys(CMP)) { const v = Metrics.movieValue(m.M, k, U); vals[k] = { value: isFinite(v) ? +v.toPrecision(6) : null, unit: CMP[k].unit(U) }; }
@@ -3671,10 +3805,11 @@ async function buildPanels(rows, labels, note) { const plan = panelPlan(rows), f
   const pw = Math.max(240, Math.min(m0.W, Math.floor(6000 / nC))), fs = Math.max(15, Math.round(pw * 0.06)), gap = Math.max(4, Math.round(pw * 0.015)), left = labels ? Math.round(fs * 1.9) : 0, top = Math.round(fs * 1.7), hs = rows.map(i => Math.round(pw * S.movies[i].meta.H / S.movies[i].meta.W));
   const cv = document.createElement('canvas'); cv.width = left + nC * pw + (nC - 1) * gap; cv.height = top + hs.reduce((a, b) => a + b, 0) + (rows.length - 1) * gap; const c = cv.getContext('2d'); c.fillStyle = '#ffffff'; c.fillRect(0, 0, cv.width, cv.height); c.imageSmoothingQuality = 'high';
   const outline = $('pOutline').checked, showClosed = $('pClosed').checked, bar = $('pBar').checked; let y = top;
+  const pSpd = $('oColor').value === 'speed', pTop = pSpd ? spdTop(rows.map(i => S.movies[i].M), plan.Us) : 0; // one speed scale for every row, so that rows can be compared
   rows.forEach((i, r) => { const m = S.movies[i], R = m.res, M = m.M, U = plan.Us[r], k = pw / m.meta.W, h = hs[r];
     plan.idx[r].forEach((t, q) => { const x = left + q * (pw + gap), f = fr[r][q]; if (f) c.drawImage(grayCanvas(f, m.meta.W, m.meta.H), x, y, pw, h); else { c.fillStyle = '#000'; c.fillRect(x, y, pw, h); }
       if (outline && R.masks && R.hasGap && R.hasGap[t] && !(M.tClose >= 0 && t >= M.tClose)) { c.save(); c.beginPath(); c.rect(x, y, pw, h); c.clip(); c.translate(x, y); c.scale(k, k); c.strokeStyle = '#ffe14a'; c.lineWidth = Math.max(1.5, m.meta.W / 420); c.lineJoin = 'round'; c.stroke(maskPath(R, t)); c.restore(); }
-      if ($('pTracks').checked && M.tracks && !R.signalOnly && !M.isStatic) { c.save(); c.beginPath(); c.rect(x, y, pw, h); c.clip(); c.translate(x, y); c.scale(k, k); drawTracksOn(c, m, t, Math.max(1, m.meta.W / 520), Math.max(1, +$('pThin').value || 1), +$('pTail').value || 0); c.restore(); if (r === 0 && q === nC - 1) headingKey(c, x + pw - pw * 0.09, y + pw * 0.09, pw * 0.055); }
+      if ($('pTracks').checked && M.tracks && !R.signalOnly && !M.isStatic) { c.save(); c.beginPath(); c.rect(x, y, pw, h); c.clip(); c.translate(x, y); c.scale(k, k); drawTracksOn(c, m, t, Math.max(1, m.meta.W / 520), Math.max(1, +$('pThin').value || 1), +$('pTail').value || 0, pSpd ? pTop / (U.LF * U.TF) : 0); c.restore(); if (r === 0 && q === nC - 1) { if (pSpd) speedKey(c, x + pw - pw * 0.025, y + pw * 0.025, pw / 420, pTop, U.spdU); else headingKey(c, x + pw - pw * 0.09, y + pw * 0.09, pw * 0.055); } }
       const aB = M.area ? M.area[M.base >= 0 ? M.base : M.firstGap] : NaN; if (showClosed && M.area && isFinite(M.area[t]) && aB > 0) shadowText(c, fmt(Math.max(0, (1 - M.area[t] / aB) * 100), 0) + '% closed', x + pw * 0.035, y + h - pw * 0.04, Math.max(12, pw / 20));
       if (r === 0) { c.fillStyle = '#111111'; c.font = '700 ' + fs + 'px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(plan.heads ? plan.heads[q] : timeLabel(U, t), x + pw / 2, top - fs * 0.45); }
       if (bar && q === nC - 1) { c._srcW = m.meta.W; scaleBar(c, U, x, y, pw, h); } });
@@ -3703,9 +3838,9 @@ async function sessionBlob() { const ms = doneMovies(), settings = {}; for (cons
 async function openSession(file) { if (busy) { setStatus('Wait for the current step to finish before opening a session.', true); return; } busy = true; setStatus('Opening ' + file.name); setProg(-1);
   try { let buf = new Uint8Array(await file.arrayBuffer()); if (buf[0] === 0x1f && buf[1] === 0x8b) { if (!window.DecompressionStream) throw new Error('this browser cannot unpack a compressed session file'); buf = new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }
     const o = JSON.parse(new TextDecoder().decode(buf)); if (!o || o.format !== 'scratchtracker-session' || !Array.isArray(o.movies) || !o.movies.length) throw new Error('this is not a ScratchTracker session file');
-    stop(); gapPaths.clear(); for (const id of SET_IDS) { const e = $(id), v = (o.settings || {})[id]; if (!e || v == null) continue; if (e.type === 'checkbox') e.checked = !!v; else e.value = v; }
+    stop(); gapPaths.clear(); for (const id of SET_IDS) { const e = $(id), v = (o.settings || {})[id]; if (!e || v == null) continue; if (e.type === 'checkbox') e.checked = !!v; else e.value = v; } if (!$('cmpMetric').value) $('cmpMetric').value = 'speed';
     Object.assign(STYLE, o.style || {}); applyStyle(false); S.colors = o.colors && typeof o.colors === 'object' ? Object.fromEntries(Object.entries(o.colors).filter(([k, v]) => /^#[0-9a-f]{6}$/i.test(v))) : {}; if (o.fig && Array.isArray(o.fig.order)) S.fig = { order: o.fig.order, on: o.fig.on || {}, brk: o.fig.brk || {}, wt: o.fig.wt || {}, size: o.fig.size && typeof o.fig.size === 'object' ? o.fig.size : null, label: o.fig.label || 'A', font: +o.fig.font || 0, shape: +o.fig.shape || 1.5, touched: !!o.fig.touched };
-    S.movies = o.movies.map(m => Object.assign({ exp: '', times: null, sigCh: null, sigType: 'intensity', labelCh: null, nucCh: null, nC: 1, calSrc: '' }, m, { files: [], noImages: true, status: 'done', err: '', res: unpack(m.res), thumb: m.thumb ? unpack(m.thumb) : null, M: null }));
+    S.movies = o.movies.map(m => Object.assign({ exp: '', times: null, sigCh: null, sigType: 'intensity', labelCh: null, nucCh: null, nC: 1, calSrc: '' }, m, SIGNAL ? {} : { sigCh: -1, mode: m.mode === 'signal' ? 'live' : m.mode }, { files: [], noImages: true, status: 'done', err: '', res: unpack(m.res), thumb: m.thumb ? unpack(m.thumb) : null, M: null }));
     S.conds = (o.conditions || []).slice(); S.rep = {}; for (const m of S.movies) m.M = computeMetrics(m); for (const [g, nm] of Object.entries(o.representatives || {})) { const i = S.movies.findIndex(m => m.name === nm); if (i >= 0) S.rep[g] = i; }
     S.cur = -1; S.n = 0; $('run').disabled = false; await loadMovie(0); renderCompare(); showTab('movie');
     setStatus('Opened ' + S.movies.length + (S.movies.length === 1 ? ' movie' : ' movies') + ' from a session saved with version ' + (o.version || 'unknown') + (o.version && o.version !== TOOL_VERSION ? '; the measures were recomputed with version ' + TOOL_VERSION : '') + '. Images are not part of a session: add the original movies to see them.'); }
@@ -3785,10 +3920,12 @@ function fieldChart(card, m, bg, refSpeed) { const F = m.M.field, U = units(m), 
     const e = sv('text', { x: tx + al + fs * 0.5, y: cy + fs * 0.35, 'font-size': fs.toFixed(1), fill: '#ffffff' }, g); e.style.fontSize = fs.toFixed(1) + 'px'; e.style.fill = '#ffffff'; e.textContent = fmt(ref * U.LF * U.TF) + ' ' + U.spdU + '; color is heading; mean over the movie'; }
 }
 // Tracks of one movie up to frame t, colored by net heading so far, for the figure panels.
-function drawTracksOn(c, m, t, lw, thin, tail) { const R = m.res, M = m.M, { X, Y, drift } = R, ox = drift[2 * t], oy = drift[2 * t + 1], paths = Array.from({ length: HUES }, () => new Path2D());
-  for (let q = 0; q < M.tracks.length; q += thin) { const tr = M.tracks[q], k = t - tr.t0; if (k < 1 || k >= tr.n + (tail ? 0 : 1e9)) continue; const ke = Math.min(k, tr.n - 1), ks = tail ? Math.max(0, ke - tail) : 0, o = M.off[tr.id], t1 = tr.t0 + ke, vx = (X[o + ke] - drift[2 * t1]) - (X[o + ks] - drift[2 * (tr.t0 + ks)]), vy = (Y[o + ke] - drift[2 * t1 + 1]) - (Y[o + ks] - drift[2 * (tr.t0 + ks) + 1]), p = paths[Math.floor(((Math.atan2(-vy, vx) / (2 * Math.PI) + 1) % 1) * HUES) % HUES];
+function drawTracksOn(c, m, t, lw, thin, tail, topPx) { const R = m.res, M = m.M, { X, Y, drift } = R, ox = drift[2 * t], oy = drift[2 * t + 1], paths = Array.from({ length: topPx ? SPD_N : HUES }, () => new Path2D());
+  for (let q = 0; q < M.tracks.length; q += thin) { const tr = M.tracks[q], k = t - tr.t0; if (k < 1 || k >= tr.n + (tail ? 0 : 1e9)) continue; const ke = Math.min(k, tr.n - 1), ks = tail ? Math.max(0, ke - tail) : 0, o = M.off[tr.id];
+    if (topPx) { const cx = j => X[o + j] - drift[2 * (tr.t0 + j)], cy = j => Y[o + j] - drift[2 * (tr.t0 + j) + 1]; for (let j = ks + 1; j <= ke; j++) { const a = Math.max(0, j - 3), p = paths[Math.max(0, Math.min(SPD_N - 1, Math.floor(Math.hypot(cx(j) - cx(a), cy(j) - cy(a)) / (j - a) / topPx * SPD_N)))]; p.moveTo(cx(j - 1) + ox, cy(j - 1) + oy); p.lineTo(cx(j) + ox, cy(j) + oy); } continue; }
+    const t1 = tr.t0 + ke, vx = (X[o + ke] - drift[2 * t1]) - (X[o + ks] - drift[2 * (tr.t0 + ks)]), vy = (Y[o + ke] - drift[2 * t1 + 1]) - (Y[o + ks] - drift[2 * (tr.t0 + ks) + 1]), p = paths[Math.floor(((Math.atan2(-vy, vx) / (2 * Math.PI) + 1) % 1) * HUES) % HUES];
     for (let j = ks; j <= ke; j++) { const tj = tr.t0 + j, x = X[o + j] - drift[2 * tj] + ox, y = Y[o + j] - drift[2 * tj + 1] + oy; if (j > ks) p.lineTo(x, y); else p.moveTo(x, y); } }
-  c.lineWidth = lw; c.lineJoin = 'round'; c.globalAlpha = 0.9; paths.forEach((p, b) => { c.strokeStyle = hueCol(b); c.stroke(p); }); c.globalAlpha = 1; }
+  c.lineWidth = lw; c.lineJoin = 'round'; c.lineCap = 'round'; c.globalAlpha = 0.9; paths.forEach((p, b) => { c.strokeStyle = topPx ? spdCols()[b].css : hueCol(b); c.stroke(p); }); c.globalAlpha = 1; }
 // The key to heading colors: a ring whose color at each angle is the color of a track moving that way.
 function headingKey(c, cx, cy, r) { c.fillStyle = 'rgba(0,0,0,.6)'; c.beginPath(); c.arc(cx, cy, r * 1.2, 0, 6.2832); c.fill(); for (let b = 0; b < HUES; b++) { const a0 = -(b + 1) * 2 * Math.PI / HUES, a1 = -b * 2 * Math.PI / HUES; c.beginPath(); c.arc(cx, cy, r, a0, a1); c.arc(cx, cy, r * 0.55, a1, a0, true); c.closePath(); c.fillStyle = hueCol(b); c.fill(); }
   c.strokeStyle = '#ffffff'; c.fillStyle = '#ffffff'; c.lineWidth = Math.max(1.5, r / 9); c.beginPath(); c.moveTo(cx - r * 0.3, cy); c.lineTo(cx + r * 0.3, cy); c.stroke(); c.beginPath(); c.moveTo(cx + r * 0.42, cy); c.lineTo(cx + r * 0.18, cy - r * 0.16); c.lineTo(cx + r * 0.18, cy + r * 0.16); c.closePath(); c.fill(); }
@@ -4008,6 +4145,8 @@ const REFS = [
   { k: 'coord', use: 'Velocity correlation length', how: 'Spatial correlation of velocity fluctuations, as used to describe migrating epithelia.', c: [['Petitjean L, Reffay M, Grasland-Mongrain E, Poujade M, Ladoux B, Buguin A, Silberzan P. Velocity fields in a collectively migrating epithelium. Biophys J. 2010;98(9):1790-1800.', '10.1016/j.bpj.2010.01.030']] },
   { k: 'rep', use: 'Replicate unit', how: 'Each movie or experiment contributes one value; tracks within a movie are not treated as replicates.', c: [['Lord SJ, Velle KB, Mullins RD, Fritz-Laylin LK. SuperPlots: communicating reproducibility and variability in cell biology. J Cell Biol. 2020;219(6):e202001064.', '10.1083/jcb.202001064']] },
   { k: 'anova', use: 'ANOVA with Tukey-Kramer', how: 'Pairwise comparisons after one-way ANOVA with unequal group sizes.', c: [['Kramer CY. Extension of multiple range tests to group means with unequal numbers of replications. Biometrics. 1956;12(3):307.', '10.2307/3001469']] },
+  { k: 'pca', use: 'Principal components', how: 'Places the movies on the main axes of variation across all movie-level measures, after standardizing each measure.', c: [['Pearson K. On lines and planes of closest fit to systems of points in space. Philos Mag. 1901;2(11):559-572.', '10.1080/14786440109462720'], ['Hotelling H. Analysis of a complex of statistical variables into principal components. J Educ Psychol. 1933;24(6):417-441.', '10.1037/h0071325']] },
+  { k: 'effect', use: 'Effect sizes', how: 'Each pairwise difference has a Welch interval and Hedges g, or Cliff’s delta with the rank test.', c: [['Welch BL. The generalization of ‘Student’s’ problem when several different population variances are involved. Biometrika. 1947;34(1-2):28-35.', '10.1093/biomet/34.1-2.28'], ['Hedges LV. Distribution theory for Glass’s estimator of effect size and related estimators. J Educ Stat. 1981;6(2):107-128.', '10.3102/10769986006002107'], ['Cliff N. Dominance statistics: ordinal analyses to answer ordinal questions. Psychol Bull. 1993;114(3):494-509.', '10.1037/0033-2909.114.3.494']] },
   { k: 'kw', use: 'Kruskal-Wallis with Dunn tests', how: 'Rank-based comparison of conditions, with Holm correction of the pairwise tests.', c: [['Kruskal WH, Wallis WA. Use of ranks in one-criterion variance analysis. J Am Stat Assoc. 1952;47(260):583-621.', '10.1080/01621459.1952.10483441'], ['Dunn OJ. Multiple comparisons using rank sums. Technometrics. 1964;6(3):241-252.', '10.1080/00401706.1964.10490181'], ['Holm S. A simple sequentially rejective multiple test procedure. Scand J Stat. 1979;6(2):65-70.', '']] }
 ];
 (() => { const t = $('refTable'); t.innerHTML = '<tr><th>Method</th><th>How ScratchTracker uses it</th><th>Source</th></tr>';

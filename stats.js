@@ -35,7 +35,7 @@ const Stats = (() => {
     const d1 = k - 1, d2 = N - k, mse = ssw / d2; if (!(mse > 0)) return null;
     const F = ssb / d1 / mse, pairs = [];
     for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) { const q = Math.abs(g[i].m - g[j].m) / Math.sqrt(mse / 2 * (1 / g[i].n + 1 / g[j].n)); pairs.push({ a: g[i].name, b: g[j].name, diff: g[j].m - g[i].m, q, p: Math.max(0, 1 - ptukey(q, k, d2)) }); }
-    return { k, N, d1, d2, F, p: fSf(F, d1, d2), mse, pairs, groups: g };
+    return { k, N, d1, d2, F, p: fSf(F, d1, d2), mse, eta2: ssb / (ssb + ssw), pairs, groups: g };
   }
   function gammq(a, x) { // regularized upper incomplete gamma
     if (x <= 0) return 1;
@@ -81,6 +81,39 @@ const Stats = (() => {
     const ord = pairs.map((_, i) => i).sort((a, b) => pairs[a].raw - pairs[b].raw); let run = 0; ord.forEach((pi, r) => { run = Math.max(run, Math.min(1, (pairs.length - r) * pairs[pi].raw)); pairs[pi].p = run; });
     return { k, N, p: all.p, exact: all.exact, n: all.n, pairs, groups: g, minP: 1 / all.n };
   }
-  return { oneWay, kruskal, permutation, ptukey, fSf, chi2Sf };
+  /* Principal components of rows (observations) by columns (measures). Each column is centered and divided by its
+     sample SD, so the components are those of the correlation matrix (cyclic Jacobi rotations). Returns the variance
+     of each component and its share, the unit vectors, the scores, and the loadings as correlations between each
+     measure and each component. The sign of a component is arbitrary; it is set so that its largest loading is positive. */
+  function pca(rows) {
+    const n = rows.length, p = n ? rows[0].length : 0; if (n < 3 || p < 2) return null;
+    const mean = Array.from({ length: p }, (_, j) => rows.reduce((a, r) => a + r[j], 0) / n), sd = mean.map((m, j) => Math.sqrt(rows.reduce((a, r) => a + (r[j] - m) ** 2, 0) / (n - 1)));
+    if (sd.some(s => !(s > 0))) return null;
+    const Z = rows.map(r => r.map((v, j) => (v - mean[j]) / sd[j])), A = Array.from({ length: p }, (_, i) => Array.from({ length: p }, (_, j) => Z.reduce((a, z) => a + z[i] * z[j], 0) / (n - 1))), V = Array.from({ length: p }, (_, i) => Array.from({ length: p }, (_, j) => +(i === j)));
+    for (let sweep = 0; sweep < 100; sweep++) { let off = 0; for (let i = 0; i < p; i++) for (let j = i + 1; j < p; j++) off += A[i][j] ** 2; if (off < 1e-22) break;
+      for (let i = 0; i < p; i++) for (let j = i + 1; j < p; j++) { if (Math.abs(A[i][j]) < 1e-300) continue; const th = (A[j][j] - A[i][i]) / (2 * A[i][j]), t = Math.sign(th || 1) / (Math.abs(th) + Math.sqrt(th * th + 1)), c = 1 / Math.sqrt(t * t + 1), s = t * c;
+        for (let k = 0; k < p; k++) { const a = A[k][i], b = A[k][j]; A[k][i] = c * a - s * b; A[k][j] = s * a + c * b; } for (let k = 0; k < p; k++) { const a = A[i][k], b = A[j][k]; A[i][k] = c * a - s * b; A[j][k] = s * a + c * b; }
+        for (let k = 0; k < p; k++) { const a = V[k][i], b = V[k][j]; V[k][i] = c * a - s * b; V[k][j] = s * a + c * b; } } }
+    const ord = Array.from({ length: p }, (_, i) => i).sort((a, b) => A[b][b] - A[a][a]), values = ord.map(i => Math.max(0, A[i][i])), total = values.reduce((a, b) => a + b, 0) || 1;
+    const vectors = ord.map(i => { const v = V.map(r => r[i]), big = v.reduce((a, x) => (Math.abs(x) > Math.abs(a) ? x : a), 0); return big < 0 ? v.map(x => -x) : v; });
+    return { n, p, mean, sd, values, explained: values.map(v => v / total), vectors, scores: Z.map(z => vectors.map(v => v.reduce((a, x, j) => a + x * z[j], 0))), loadings: vectors.map((v, c) => v.map(x => x * Math.sqrt(values[c]))) };
+  }
+  /* Two-sided critical value of Student's t: the t at which the two tails together hold alpha. Found by bisection on the F tail, since t squared with df degrees of freedom is F(1, df). */
+  function tCrit(alpha, df) { if (!(df > 0)) return NaN; let lo = 0, hi = 1e3; for (let i = 0; i < 200; i++) { const m = (lo + hi) / 2; if (fSf(m * m, 1, df) > alpha) lo = m; else hi = m; } return (lo + hi) / 2; }
+  /* Size of the difference between two groups, b minus a. The difference of means has a Welch interval (unequal variances, Satterthwaite
+     degrees of freedom). Hedges' g is the difference over the pooled SD with the small-sample correction J, and its interval uses the
+     large-sample standard error of g, so with few values it is approximate. Cliff's delta is the share of pairs in which b exceeds a minus
+     the share in which a exceeds b. */
+  function effect(a, b, level) {
+    a = a.filter(Number.isFinite); b = b.filter(Number.isFinite); const n1 = a.length, n2 = b.length; if (n1 < 2 || n2 < 2) return null;
+    const mean = v => v.reduce((s, x) => s + x, 0) / v.length, vr = (v, m) => v.reduce((s, x) => s + (x - m) ** 2, 0) / (v.length - 1), m1 = mean(a), m2 = mean(b), v1 = vr(a, m1), v2 = vr(b, m2), diff = m2 - m1, alpha = 1 - (level || 0.95);
+    const se = Math.sqrt(v1 / n1 + v2 / n2), df = se > 0 ? (v1 / n1 + v2 / n2) ** 2 / ((v1 / n1) ** 2 / (n1 - 1) + (v2 / n2) ** 2 / (n2 - 1)) : n1 + n2 - 2, tc = tCrit(alpha, df);
+    const sp = Math.sqrt(((n1 - 1) * v1 + (n2 - 1) * v2) / (n1 + n2 - 2)), J = 1 - 3 / (4 * (n1 + n2) - 9), g = sp > 0 ? J * diff / sp : NaN, seG = Math.sqrt((n1 + n2) / (n1 * n2) + g * g / (2 * (n1 + n2))), zc = tCrit(alpha, 1e7);
+    let more = 0, less = 0; for (const x of a) for (const y of b) { if (y > x) more++; else if (y < x) less++; }
+    return { n1, n2, diff, lo: diff - tc * se, hi: diff + tc * se, df, g, gLo: g - zc * seG, gHi: g + zc * seG, cliff: (more - less) / (n1 * n2) };
+  }
+  /* Holm adjustment of a list of p values; entries that are not numbers stay as they are. */
+  function holm(ps) { const idx = ps.map((p, i) => i).filter(i => Number.isFinite(ps[i])).sort((x, y) => ps[x] - ps[y]), out = ps.slice(); let run = 0; idx.forEach((i, r) => { run = Math.max(run, Math.min(1, (idx.length - r) * ps[i])); out[i] = run; }); return out; }
+  return { oneWay, kruskal, permutation, ptukey, fSf, chi2Sf, pca, tCrit, effect, holm };
 })();
 if (typeof module !== 'undefined') module.exports = Stats;

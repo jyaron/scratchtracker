@@ -58,7 +58,7 @@ async def main():
             exe = os.environ.get('CHROME') or next((c for c in ('/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser') if os.path.exists(c)), None)
             br = await p.chromium.launch(executable_path=exe, args=['--no-sandbox']) if exe else await p.chromium.launch()
         else: br = await getattr(p, kind).launch()
-        ctx = await br.new_context(accept_downloads=True, viewport={'width': 1440, 'height': 900}); pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+        ctx = await br.new_context(accept_downloads=True, viewport={'width': 1440, 'height': 900}); await ctx.route('https://scratchtracker.org/example/**', lambda r: r.fulfill(path=str(PAGE.parent / 'example' / r.request.url.rsplit('/', 1)[1]), content_type='image/tiff', headers={'access-control-allow-origin': '*'})); pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
         async def save(sel):
             async with pg.expect_download(timeout=180000) as d: await pg.click(sel)
             dl = await d.value; path = os.path.join(tmp, dl.suggested_filename); await dl.save_as(path); return path
@@ -73,6 +73,11 @@ async def main():
         ok(all(m['tClose'] >= 0 and abs(m['closed'] - 100) < 1e-6 for m in info), 'both wounds are counted as closed at 100%: frames ' + ', '.join(str(m['tClose']) for m in info))
         ok(all(2 not in m['src'] for m in info) and any(0 in m['src'][1:] for m in info) and 'no usable substrate reference' in (await pg.inner_text('#tiles')).lower(), 'steps without substrate points are left uncorrected by default and the summary flags it')
         ok('Time to closure' in await pg.inner_text('#tiles'), 'summary reports time to closure')
+        # speed colors on the overlay and the principal components
+        spd = await pg.evaluate("""(()=>{ $('oTracks').checked=true; $('oColor').value='speed'; $('oHeat').checked=true; S.t=Math.min(S.n-1,6); draw(); const shown=!$('oScaleL').hidden&&!$('oMaxL').hidden, d=ctx.getImageData(0,0,S.W,S.H).data; let col=0; for(let i=0;i<d.length;i+=4) if(Math.abs(d[i]-d[i+2])>40) col++; const top=spdTop([S.M],[units()]); $('oMax').value=top*2; draw(); const top2=spdTop([S.M],[units()]); $('oMax').value=''; $('oHeat').checked=false; $('oColor').value='dir'; draw(); return {shown,col,top,top2,hidden:$('oScaleL').hidden}; })()""")
+        ok(spd['shown'] and spd['col'] > 500 and abs(spd['top2'] - 2 * spd['top']) < 1e-9 and spd['hidden'], 'speed colors and the speed map draw on the overlay, the top of the scale can be set, and the controls hide when unused')
+        pc = await pg.evaluate("""(()=>{ const P=Stats.pca([[1,2,5],[2,4,1],[3,6.5,4],[4,8,2],[5,9.5,6]]); return {two: pcaOf(doneMovies())===null, sum: P.explained.reduce((a,b)=>a+b,0), first: P.explained[0], ref: REFS.some(r=>r.k==='pca')}; })()""")
+        ok(pc['two'] and abs(pc['sum'] - 1) < 1e-9 and pc['first'] > 0.6 and pc['ref'], 'principal components are computed in the page, and are not shown for two movies')
         # conditions
         await pg.fill('#condNew', 'control'); await pg.click('#condAdd'); await pg.fill('#condNew', 'EGF'); await pg.press('#condNew', 'Enter')
         await pg.select_option('#grp0', 'control'); await pg.check('#mlist li:nth-child(2) .mhead input'); await pg.select_option('#bulkSel', 'EGF')
@@ -146,8 +151,24 @@ async def main():
         ok(heat['a'][0] is None and heat['a'][1] == '0' and heat['b'][2] == 'rgb(178,24,43)' and heat['c'][2] == 'rgb(33,102,172)' and heat['v'] == 'custom', 'map colors follow the chosen palette and the swap, and a map without negative values gets a color bar from zero')
         br2 = await pg.evaluate("(()=>{const x=Array.from({length:40},(_,i)=>i),y=x.map(i=>i===10?NaN:i>=20&&i<=24?NaN:i),b=bridge({x,y}).y;return [b[10],isFinite(b[22]),bridge({x:[0,1,2],y:[1,NaN,3]}).y[1]===null||isNaN(bridge({x:[0,1,2],y:[1,NaN,3]}).y[1])]})()")
         ok(br2 == [10, False, True], 'one missing time point in a long curve is bridged; longer gaps and short profiles are left open')
+        # effect sizes, every measure with adjustment, and design checks, on four stand-in movies made from the two tracked ones
+        st = await pg.evaluate("""(()=>{ const keep=S.movies.slice(), orig=Metrics.movieValue, f=[1,1.08,1.9,2.05]; S.movies=[0,0,1,1].map((s,i)=>Object.assign({},keep[s],{name:'m'+i,exp:'',M:Object.assign({},keep[s].M,{_f:f[i]})})); Metrics.movieValue=(M,k,U)=>orig(M,k,U)*(M._f||1); $('cmpTest').value='anova'; renderCompare();
+          const out={head:[...document.querySelectorAll('#cmpStats table')][0].rows[0].innerText, row:[...document.querySelectorAll('#cmpStats table')][0].rows[1].innerText, all:$('cmpAll')?$('cmpAll').rows.length:0, allHead:$('cmpAll')?$('cmpAll').rows[0].innerText:'', design:$('cmpDesign')?$('cmpDesign').innerText:'', start:keep.map(startPct)};
+          S.movies.forEach(m=>{m.exp='plate 1'}); renderCompare(); out.one=$('cmpDesign').innerText; $('cmpTest').value='kw'; renderCompare(); out.kw=[...document.querySelectorAll('#cmpStats table')][0].rows[0].innerText;
+          Metrics.movieValue=orig; S.movies=keep; $('cmpTest').value='anova'; renderCompare(); return out; })()""")
+        ok('95% interval' in st['head'] and 'Hedges g' in st['head'] and ' to ' in st['row'] and 'Cliff' in st['kw'], 'pairwise comparisons report the interval of the difference and a standardized effect size')
+        ok(st['all'] >= 4 and 'Adjusted p' in st['allHead'] and 'η²' in st['allHead'], 'every measure is tested with a Holm adjustment across measures and an effect size')
+        ok('No experiment is named' in st['design'] and 'Every movie comes from one experiment (plate 1)' in st['one'] and 'Starting wound' in st['design'] and all(0 < v < 100 for v in st['start']), 'design checks cover the experiment structure and the starting wound area')
         pr = await pg.evaluate("(()=>{const f=n=>({name:n,files:[{name:n}]}),a=[f('expA_c1-nuc.tif'),f('expA_c3-erk.tif'),f('other.tif'),f('expB_ch00.tif'),f('expB_ch01.tif')],made=pairChannels(a);return [a.map(m=>m.name),made.map(m=>[m.labelCh,m.nucCh,m.sigCh,m.sigType,m.nC])]})()")
-        ok(pr == [['expA_c1-nuc + expA_c3-erk', 'other.tif', 'expB_ch00 + expB_ch01'], [[0, 0, 1, 'ratio_cn', 2], [0, -1, -1, 'intensity', 2]]], 'single-channel stacks of one recording are combined by their channel tokens, with roles from their names')
+        ok(pr == [['expA_c1-nuc + expA_c3-erk', 'other.tif', 'expB_ch00 + expB_ch01'], [[0, 0, -1, 'intensity', 2], [0, -1, -1, 'intensity', 2]]], 'single-channel stacks of one recording are combined by their channel tokens, with roles from their names and no signal channel')
+        off = await pg.evaluate("[SIGNAL, !!document.querySelector('#oColor option[value=sig]'), !!document.querySelector('#cmpMetric option[value=sigPeak]'), getComputedStyle(document.querySelector('[data-exp=traces]').closest('.xrow')).display, getComputedStyle($('sigThr').closest('.row')).display, document.body.innerText.toLowerCase().includes('signal channel')]")
+        ok(off == [False, False, False, 'none', 'none', False], 'signal readouts are switched off: no signal color, measures, export, threshold or channel choice')
+        p3 = await ctx.new_page(); await p3.goto(os.environ.get('PAGE_URL') or PAGE.as_uri()); await p3.click('#exBtn'); await p3.wait_for_function("!busy && S.movies.length===8 && S.movies.every(m=>m.meta && m.meta.n===51) && !$('exBtn').disabled", timeout=400000)
+        ex = await p3.evaluate("S.movies.map(m=>{const c=calOf(m);return [m.name,m.group,m.exp,+c.um.toFixed(3),c.dt].join('|')})"); await p3.close()
+        ok(ex == ['Example: untreated %d|Untreated|Example plate|1.828|30' % i for i in (1, 2, 3, 4)] + ['Example: TGFb %d|TGFb|Example plate|1.828|30' % i for i in (1, 2, 3, 4)], 'the eight example movies load with their conditions, experiment, pixel size and interval')
+        p2 = await ctx.new_page(); await p2.goto((os.environ.get('PAGE_URL') or PAGE.as_uri()) + '?signal=1')
+        on = await p2.evaluate("(()=>{const f=n=>({name:n,files:[{name:n}]}),a=[f('expA_c1-nuc.tif'),f('expA_c3-erk.tif')],made=pairChannels(a);return [SIGNAL, !!document.querySelector('#oColor option[value=sig]'), !!document.querySelector('#cmpMetric option[value=sigPeak]'), made.map(m=>[m.labelCh,m.nucCh,m.sigCh,m.sigType])]})()"); await p2.close()
+        ok(on == [True, True, True, [[0, 0, 1, 'ratio_cn']]], 'with ?signal=1 the signal readouts and channel roles are back')
         # exports
         await pg.click('#tab-export')
         z = zipfile.ZipFile(await save('[data-exp=prism]')); names = z.namelist(); ok(z.testzip() is None and any('by_distance' in n for n in names) and any(n.startswith('prism_tracks_') for n in names) and any('heading' in n for n in names) and 'healing_phase_times.csv' in names and any(n.startswith('prism_xy_phase3_') for n in names), f'Prism ZIP holds distance profiles, headings, single-track and healing-phase tables ({len(names)} files)')

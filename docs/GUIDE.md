@@ -72,6 +72,17 @@ Select a movie in the list to see it.
 
 - **Overlay.** The image with tracks, colored by heading by default, and the outline of the cell-free zone. Play the
   movie or drag the slider.
+  - **Color: speed** colors each piece of a trail by the speed at that moment, so a cell that slows down changes
+    color along its own trail.
+  - **Speed map** lays a soft color layer over the image: the mean speed of the tracks in each small area at the
+    shown frame. It is cut at the cell-free outline and stays clear where there are no tracks.
+  - **Speed colors** selects the scale (heat, violet to yellow, blue to yellow, blue to white). Every scale runs
+    from dark for slow to light for fast, so it also reads in gray.
+  - **Top of scale** is the speed at which the scale ends; faster motion takes the last color. Left empty, it is one
+    and a half times the 95th percentile of track speed in the movie, rounded up. Enter the same value on each movie
+    to compare movies by color. A key on the image gives the scale and the unit.
+  - Video, GIF and still exports show what the viewer shows. Multi-panel stills with tracks follow the viewer's color
+    choice, and with speed colors all rows share one scale.
 - **Summary.** Three headline figures (wound closed, median speed, directionality) and a table of the other
   measures. Hover over a measure for its definition.
 - **Quality control.** Frames that need a look: brightness changes, a lost wound outline, frame steps without a
@@ -87,6 +98,13 @@ The Comparison view appears when at least two tracked movies exist.
    front speed, time to half closure, and others).
 2. Choose the **Replicate unit**: each movie, or each experiment as the mean of its movies. Tracks within a movie
    are never used as replicates.
+   Below the selected measure, **All measures together** shows the principal components of the movies over every
+   measure that all of them have: one chart places the movies, the other shows which measures carry each component.
+   It needs three movies and two measures, it is a description and not a test, and both charts export like any other.
+   Under the pairwise comparisons, **Every measure, adjusted for the number of measures** tests each measure with
+   the chosen test and gives a Holm-adjusted p value across the measures, with an effect size. **Design checks**
+   say whether the movies come from one experiment and whether the conditions began with wounds of similar area.
+   The pairwise table gives the 95% interval of each difference and Hedges g, or Cliff's delta for the rank test.
 3. Choose the **Test**: one-way ANOVA with Tukey-Kramer, Kruskal-Wallis with Dunn (Holm), or a permutation test.
 4. Choose how curves are drawn: each movie, or the condition mean with a band of 1 SD or 1 SEM.
    Condition means are drawn where every movie of the condition has a value; one or two missing time points
@@ -191,10 +209,6 @@ file.
 
 - **Nuclear channel.** In a two-channel TIFF, set the nuclear channel in the movie's options. Nuclei are tracked
   with guidance from the texture motion, and agreement between the two is reported.
-- **Reporter channel.** Set a signal channel to read an intensity reporter (ΔF/F0) or a translocation reporter
-  (nuclear-to-cytoplasmic ratio) along every track.
-- **Signal only.** For a reporter movie in which the cells do not move, such as a calcium wave after wounding, set
-  the movie's analysis to "signal only, cells stay put".
 - **Static photo series.** A few photos per well, named with their time, are outlined one by one. Width-based
   measures stay valid when the field of view moves between photos.
 

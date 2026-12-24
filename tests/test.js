@@ -169,3 +169,29 @@ test('a wound without a usable substrate reference is corrected along its axis, 
   const off = R.driftAxis === false; assert.ok(!off);
   const R0 = T.runTracking(frames, W, H, { driftAxis: false, jumpPx: 0 }); assert.ok(Array.from(R0.driftSrc).every(v => v === 0 || v === 1), 'both rules can be switched off');
 });
+
+test('principal components: variances, shares, loadings and scores of a known table', () => {
+  // two measures that move together and a third that does not; the result is checked against the defining equations
+  const rows = [[1, 2.1, 5], [2, 3.9, 1], [3, 6.2, 4], [4, 7.8, 2], [5, 10.1, 6], [6, 11.9, 3]], P = Stats.pca(rows);
+  const n = rows.length, p = 3, mean = [0, 1, 2].map(j => rows.reduce((a, r) => a + r[j], 0) / n), sd = mean.map((m, j) => Math.sqrt(rows.reduce((a, r) => a + (r[j] - m) ** 2, 0) / (n - 1))), Z = rows.map(r => r.map((v, j) => (v - mean[j]) / sd[j])), C = (i, j) => Z.reduce((a, z) => a + z[i] * z[j], 0) / (n - 1);
+  close(P.values.reduce((a, b) => a + b, 0), p, 1e-9, 'variances sum to the number of measures'); assert.ok(P.values[0] >= P.values[1] && P.values[1] >= P.values[2], 'components are ordered');
+  for (let c = 0; c < p; c++) { const v = P.vectors[c]; close(v.reduce((a, x) => a + x * x, 0), 1, 1e-9, 'unit vector'); for (let i = 0; i < p; i++) close([0, 1, 2].reduce((a, j) => a + C(i, j) * v[j], 0), P.values[c] * v[i], 1e-9, 'eigenvector equation'); }
+  for (let c = 0; c < p; c++) { const s = P.scores.map(r => r[c]); close(s.reduce((a, b) => a + b, 0), 0, 1e-9, 'scores are centered'); close(s.reduce((a, b) => a + b * b, 0) / (n - 1), P.values[c], 1e-9, 'score variance is the component variance'); }
+  close(P.scores.reduce((a, r) => a + r[0] * r[1], 0), 0, 1e-9, 'components are uncorrelated');
+  assert.ok(P.explained[0] > 0.6 && Math.abs(P.loadings[0][0]) > 0.95 && Math.abs(P.loadings[0][1]) > 0.95, 'the two measures that move together carry the first component');
+  assert.strictEqual(Stats.pca([[1, 2], [2, 2], [3, 2]]), null, 'a measure without variation is refused');
+});
+
+test('effect sizes: critical t, Welch interval, Hedges g, Cliff delta and Holm adjustment', () => {
+  // critical values from standard t tables
+  close(Stats.tCrit(0.05, 4), 2.776445, 1e-5, 't(4)'); close(Stats.tCrit(0.05, 10), 2.228139, 1e-5, 't(10)'); close(Stats.tCrit(0.05, 1e7), 1.959964, 1e-4, 'normal limit'); close(Stats.tCrit(0.01, 6), 3.707428, 1e-5, 't(6), 1%');
+  const a = [3.1, 2.7, 3.3, 3.0], b = [7.2, 8.8, 7.3, 6.6], e = Stats.effect(a, b);
+  // worked by hand: means 3.025 and 7.475; sums of squares 0.1875 and 2.6275, so variances 0.0625 and 2.6275 / 3
+  const v1 = 0.0625, v2 = 2.6275 / 3, se = Math.sqrt(v1 / 4 + v2 / 4), df = (v1 / 4 + v2 / 4) ** 2 / (((v1 / 4) ** 2 + (v2 / 4) ** 2) / 3), tc = Stats.tCrit(0.05, df);
+  close(e.diff, 4.45, 1e-9, 'difference'); close(e.df, df, 1e-9, 'Satterthwaite df'); close(e.lo, 4.45 - tc * se, 1e-9, 'lower'); close(e.hi, 4.45 + tc * se, 1e-9, 'upper'); assert.ok(e.df > 3 && e.df < 6);
+  const sp = Math.sqrt((3 * v1 + 3 * v2) / 6), J = 1 - 3 / (4 * 8 - 9); close(e.g, J * 4.45 / sp, 1e-9, 'Hedges g'); assert.ok(e.gLo < e.g && e.g < e.gHi && e.gLo > 0);
+  close(e.cliff, 1, 1e-12, 'every b above every a'); close(Stats.effect([1, 2, 3], [2, 3, 4]).cliff, (6 - 1) / 9, 1e-12, 'Cliff delta with ties');
+  assert.strictEqual(Stats.effect([1], [2, 3]), null);
+  const h = Stats.holm([0.01, 0.04, NaN, 0.03, 0.005]); close(h[4], 0.02, 1e-12); close(h[0], 0.03, 1e-12); close(h[3], 0.06, 1e-12); close(h[1], 0.06, 1e-12); assert.ok(Number.isNaN(h[2]));
+  const r = Stats.oneWay([{ name: 'a', values: a }, { name: 'b', values: b }]); close(r.eta2, r.F * r.d1 / (r.F * r.d1 + r.d2), 1e-9, 'eta squared from F');
+});

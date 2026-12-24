@@ -17,8 +17,7 @@ Developed by the Yaron Lab at Arizona State University.
 - Reports per-track speed, directionality, heading and velocity toward the wound; per-frame speed and order
   parameter; velocity correlation length; the mean squared displacement exponent; a mean velocity field; and maps
   of motion by distance from the wound edge and time.
-- Optionally tracks nuclei from a fluorescent channel and reads a reporter channel along every track
-  (intensity reporters such as calcium dyes, or nuclear-to-cytoplasmic translocation reporters).
+- Optionally tracks nuclei from a fluorescent nuclear marker, alone or beside a label-free channel.
 - Analyzes static photo series, with a few time points and no tracking.
 - Compares conditions across movies with one value per movie or per experiment: one-way ANOVA with Tukey-Kramer,
   Kruskal-Wallis with Dunn-Holm, or an exact permutation test.
@@ -32,7 +31,8 @@ Files are processed in the browser tab and never leave the computer. The page ma
 
 **In the browser.** Open [scratchtracker.org](https://scratchtracker.org), drop one or more movies on the Movies
 panel, enter the pixel size and frame interval, and press **Track all movies**. The step-by-step
-[user guide](docs/GUIDE.md) covers conditions, comparisons and exports.
+[user guide](docs/GUIDE.md) covers conditions, comparisons and exports. With no movie at hand, choose **Load the
+example movies** in the Movies panel.
 
 **Offline.** Download `scratchtracker.html` from this repository and double-click it. It is one self-contained file
 that runs from disk.
@@ -79,13 +79,14 @@ other engines. In WebKit the page must be served over HTTP to read loose image f
 | `index.html` | The interface. Served at scratchtracker.org. |
 | `tracker.js` | Decoders, optical flow, cell-free zone, drift, nuclei. Web Worker in the page; module in Node. |
 | `metrics.js` | Measures, quality control, unit conversion, CSV writers. |
-| `stats.js` | ANOVA, Tukey-Kramer, Kruskal-Wallis, Dunn-Holm, permutation tests. |
+| `stats.js` | ANOVA, Tukey-Kramer, Kruskal-Wallis, Dunn-Holm, permutation tests, effect sizes, principal components. |
 | `cli.js` | Command-line runner. |
 | `build.js` | Builds `scratchtracker.html`, the single-file version. Run `node build.js` after changing a source file. |
 | `scratchtracker.html` | Single-file build for offline use. |
 | `utif.js`, `pako.min.js` | Third-party TIFF and inflate libraries (MIT; see `THIRD_PARTY.md`). |
 | `tests/` | Unit tests and the browser test. |
-| `benchmark/` | Synthetic benchmark and results on public movies. |
+| `benchmark/` | Synthetic benchmark, sensitivity script and results on public movies. |
+| `example/` | The eight example movies that the page loads (CC BY 4.0). |
 
 Browsers refuse to load the analysis script of `index.html` from disk, so the split version must be served, for
 example with `python3 -m http.server`. The single-file build has no such limit.
@@ -108,7 +109,9 @@ will be updated with the preprint when it is posted.
 
 ScratchTracker is released under the GNU General Public License, version 3 or any later version
 (GPL-3.0-or-later). The text is in [`LICENSE`](LICENSE). UTIF.js and pako are included under the MIT license
-(`THIRD_PARTY.md`).
+(`THIRD_PARTY.md`). The example movies in `example/`, recorded by Rushil Kolipaka in
+the Yaron Lab, are under the Creative Commons Attribution 4.0 International license (CC BY 4.0); see
+`example/README.md`.
 
 ## Contact
 

@@ -11,6 +11,11 @@ The items below are under consideration and are re-evaluated as the needs of use
 - Front roughness, finger count and leader-cell positions
 
 ## Reporters and labels
+- Held back, code present: readouts from a reporter or signal channel (ΔF/F0, nuclear-to-cytoplasmic ratio,
+  responding cells, signal by distance and time, signal wave speed, lead or lag against speed, and a signal-only
+  mode for cells that stay put). They are checked on synthetic recordings only. They are switched off until they
+  are validated on real recordings; `?signal=1` in the page address and `--experimental-signal` on the command
+  line switch them on.
 - FUCCI phase by distance from the edge; mitosis and division detection
 - Viability dyes: dead-cell counts over time and position
 - Two labeled populations tracked separately in one sheet

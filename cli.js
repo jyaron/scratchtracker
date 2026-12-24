@@ -2,12 +2,12 @@
 /* ScratchTracker. Copyright (C) 2026 the ScratchTracker authors, Yaron Lab, Arizona State University.
    SPDX-License-Identifier: GPL-3.0-or-later. This program comes with no warranty; see the LICENSE file. */
 /* Command-line runner: the same tracking and metrics code as the browser tool, for batch and reproducible runs.
-   node cli.js movie.tif [more movies] [--um 0.65] [--dt 20] [--out results] [--params '{"spacing":18}'] [--label-channel 0] [--nuc-channel 1] [--min-len 6] [--signal-only] */
+   node cli.js movie.tif [more movies] [--um 0.65] [--dt 20] [--out results] [--params '{"spacing":18}'] [--label-channel 0] [--nuc-channel 1] [--min-len 6] */
 'use strict';
 const fs = require('fs'), path = require('path');
 const T = require('./tracker.js'), Metrics = require('./metrics.js');
 const VERSION = require('./package.json').version;
-function args(argv) { const o = { files: [] }, flags = ['static', 'signal-only']; for (let i = 0; i < argv.length; i++) { const a = argv[i]; if (a.startsWith('--')) { const k = a.slice(2); o[k] = flags.includes(k) ? true : argv[++i]; } else o.files.push(a); } return o; }
+function args(argv) { const o = { files: [] }, flags = ['static', 'signal-only', 'experimental-signal']; for (let i = 0; i < argv.length; i++) { const a = argv[i]; if (a.startsWith('--')) { const k = a.slice(2); o[k] = flags.includes(k) ? true : argv[++i]; } else o.files.push(a); } return o; }
 function loadMovie(file, opt) {
   const b = fs.readFileSync(file), ext = path.extname(file).toLowerCase(), info = { nC: 1, umpx: null, dtmin: null, metaSource: '' };
   let frames = [], nuc = [], sig = [], W = 0, H = 0;
@@ -49,7 +49,9 @@ function run(file, opt) {
 }
 if (require.main === module) {
   const o = args(process.argv.slice(2));
-  if (!o.files.length) { console.error('usage: node cli.js movie.tif [more movies] [--um µm/px] [--dt min/frame] [--out dir] [--params json] [--label-channel n] [--nuc-channel n] [--signal-channel n] [--signal-type intensity|ratio|ratio_cn] [--static] [--times h0,h1,...] [--min-len n] [--rotate 90|180|270] [--close-below percent] [--profile-frames n]'); process.exit(1); }
+  // Readouts from a signal channel are held back in this release; the code is kept and runs with --experimental-signal.
+  if (!o['experimental-signal'] && ['signal-channel', 'signal-type', 'signal-only', 'signal-threshold'].some(k => o[k] != null)) { console.error('Signal readouts are switched off in this release. Add --experimental-signal to run them; they are not validated on real recordings yet.'); process.exit(1); }
+  if (!o.files.length) { console.error('usage: node cli.js movie.tif [more movies] [--um µm/px] [--dt min/frame] [--out dir] [--params json] [--label-channel n] [--nuc-channel n] [--static] [--times h0,h1,...] [--min-len n] [--rotate 90|180|270] [--close-below percent] [--profile-frames n]'); process.exit(1); }
   for (const f of o.files) { const s = run(f, o); console.log(s.file + ': ' + s.tracks_analyzed + ' tracks; ' + Object.entries(s.values).map(([k, v]) => k + '=' + v.value + (v.unit ? ' ' + v.unit : '')).join(', ')); }
 }
 module.exports = { run, loadMovie };

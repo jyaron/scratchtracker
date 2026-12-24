@@ -36,11 +36,11 @@ leaves one longer time step at that point.
 
 ## One file per channel
 
-Some microscopes and pipelines save each channel as its own TIFF stack, for example `c1-nuc.tif` and
-`c3-erk.tif`. Add the files together: stacks in the same folder that share the text before a channel token
+Some microscopes and pipelines save each channel as its own TIFF stack, for example `c1-phase.tif` and
+`c2-nuc.tif`. Add the files together: stacks in the same folder that share the text before a channel token
 (`c1`, `ch00`, `w2`, `C=0`) are combined into one movie, and the movie row says so. For other names, check the
-movies and choose **Combine checked as channels**. Under the movie, set which channel is tracked, which shows
-nuclei and which carries the signal; **Split into separate movies** undoes the combination.
+movies and choose **Combine checked as channels**. Under the movie, set which channel is tracked and which shows
+nuclei; **Split into separate movies** undoes the combination.
 
 ## Fluorescence movies without a label-free image
 
