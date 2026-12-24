@@ -72,6 +72,13 @@ Select a movie in the list to see it.
 
 - **Overlay.** The image with tracks, colored by heading by default, and the outline of the cell-free zone. Play the
   movie or drag the slider.
+  - **Image** sets how the picture is shown: auto contrast (the default), brighter, or as recorded. Auto contrast
+    stretches the gray values of a dim movie and lifts its mid-tones, with one setting for all frames of a movie.
+    It changes the display and the exported pictures only; tracking and every measure use the recorded values.
+  - **Even illumination** divides each image by a heavily smoothed copy of itself, which removes broad gradients of
+    light across the field. It is on by default and can be switched off. Like the Image menu it affects the display
+    and the exported pictures only, and the methods paragraph states both settings. The analysis has its own
+    illumination setting under Tracking.
   - **Color: speed** colors each piece of a trail by the speed at that moment, so a cell that slows down changes
     color along its own trail.
   - **Speed map** lays a soft color layer over the image: the mean speed of the tracks in each small area at the

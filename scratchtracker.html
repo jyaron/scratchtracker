@@ -65,7 +65,7 @@ a.srclink{text-decoration:none;display:inline-block}a.srclink:hover{color:var(--
 .drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
 .drop svg{color:var(--accent)}
 .drop strong{font-weight:700}
-.drop small{color:var(--muted);line-height:1.4;font-size:12px}.exline{margin:8px 0 0;font-size:12.5px;color:var(--muted)}.exline .exnote{white-space:nowrap}
+.drop small{color:var(--muted);line-height:1.4;font-size:12px}.exline{margin:8px 0 0;font-size:12.5px;color:var(--muted)}.exline .exnote{display:block;margin-top:2px}
 .btn{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:7px 12px;cursor:pointer;font-weight:700}
 .btn:hover:not(:disabled){border-color:var(--accent)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
@@ -303,7 +303,7 @@ tr:last-child td{border-bottom:0}
     <input id="dirFile" type="file" webkitdirectory multiple hidden>
     <input id="file" type="file" multiple accept=".gif,.tif,.tiff,.avi,.mov,.mp4,.m4v,.webm,.png,.jpg,.jpeg,.bmp,.webp,.stsession,image/*,video/*" hidden>
   </label>
-  <p class="exline">No movie at hand? <button type="button" class="link" id="exBtn">Load the example movies</button> <span class="exnote">(four untreated and four TGFb-treated scratches, 51 images each, 50 MB)</span></p>
+  <p class="exline">No movie at hand? <button type="button" class="link" id="exBtn">Load the example movies</button> <span class="exnote">Four untreated and four TGFb-treated scratches, 50 MB.</span></p>
   <div class="fileinfo" id="fileinfo">No movie loaded.</div>
   <div class="sesopen"><button class="link" id="dirPick" type="button" title="Choose a folder. Every folder of numbered images inside it becomes one movie, named after its folder.">Add a folder of image sequences</button> · <button class="link" id="openSes" type="button">Open a saved session</button><input id="sesFile" type="file" accept=".stsession,.json,.gz" hidden></div>
   <div id="conds" hidden>
@@ -378,6 +378,8 @@ tr:last-child td{border-bottom:0}
     <label><input id="oTracks" type="checkbox" checked>Tracks</label>
     <label>Color <select id="oColor"><option value="dir">heading</option><option value="speed">speed</option><option value="sig" data-signal>signal</option><option value="one">single</option></select></label>
     <label>Tail <select id="oTail"><option value="8">8 frames</option><option value="20" selected>20 frames</option><option value="9999">full</option></select></label>
+    <label title="How the image is shown. It changes the display and the exported pictures only; tracking and every measure use the recorded values.">Image <select id="oImg"><option value="auto">auto contrast</option><option value="strong">brighter</option><option value="raw">as recorded</option></select></label>
+    <label title="Divides each image by a heavily smoothed copy of itself, which removes broad gradients of illumination. Display and exported pictures only; the analysis has its own setting under Tracking."><input id="oFlat" type="checkbox" checked>Even illumination</label>
     <label><input id="oHeat" type="checkbox">Speed map</label>
     <label id="oScaleL" hidden>Speed colors <select id="oScale"><option value="heat">heat</option><option value="viridis">violet to yellow</option><option value="plasma">blue to yellow</option><option value="ice">blue to white</option></select></label>
     <label id="oMaxL" hidden title="Top of the speed color scale. Leave empty to set it from this movie. Enter the same value on each movie to compare them.">Top of scale <input id="oMax" type="number" min="0" step="any" placeholder="auto"> <span id="oMaxU"></span></label>
@@ -2870,7 +2872,7 @@ $('clearAll').addEventListener('click', () => { if (busy) return; stop(); S.movi
 
 /* ---------- loading and tracking ---------- */
 async function loadMovie(i) { // decode movie i into the worker and the viewer
-  const m = S.movies[i]; stop(); S.cur = i; S.frames = []; S.res = null; S.M = null; S.n = 0; S.t = 0; S.name = m.name; gapPaths.clear();
+  const m = S.movies[i]; stop(); S.cur = i; S.frames = []; S.res = null; S.M = null; S.n = 0; S.t = 0; S.name = m.name; gapPaths.clear(); m._lut = null;
   if (m.noImages) { Object.assign(S, { W: m.meta.W, H: m.meta.H, scale: m.meta.scale, srcW: m.meta.srcW, srcH: m.meta.srcH }); view.width = S.W; view.height = S.H; view.hidden = false; $('empty').hidden = true; S.n = m.meta.n; $('scrub').max = S.n - 1; $('scrub').value = 0; $('bar').hidden = false; S.res = m.res; S.M = m.M; setProg(null); renderList(); renderCurrent(); return; }
   renderList(); setProg(-1);
   const r = await call({ type: 'load', files: m.files, opt: Object.assign({ keepOrder: m.mode === 'static' && !!m.times }, m.labelCh == null ? {} : { labelCh: m.labelCh, nucCh: m.nucCh, sigCh: m.sigCh }, { rot: m.rot || 0, chans: !!m.chans }) });
@@ -2920,12 +2922,12 @@ $('dirPick').addEventListener('click', () => $('dirFile').click()); $('dirFile')
 window.addEventListener('dragover', e => e.preventDefault()); window.addEventListener('drop', e => e.preventDefault());
 // The example movies are files beside the page. A copy of the page opened from disk has no such files and takes them from the project site.
 const EXAMPLE = { dir: 'example/', site: 'https://scratchtracker.org/example/', exp: 'Example plate', movies: [1, 2, 3, 4].map(i => ['untreated_' + i + '.tif', 'Example: untreated ' + i, 'Untreated']).concat([1, 2, 3, 4].map(i => ['tgfb_' + i + '.tif', 'Example: TGFb ' + i, 'TGFb'])) };
-$('exBtn').addEventListener('click', async () => { if (busy) { setStatus('Wait for the current run to finish before adding movies.', true); return; } const b = $('exBtn'); b.disabled = true; let n = 0;
+$('exBtn').addEventListener('click', async () => { if (busy) { setStatus('Wait for the current run to finish before adding movies.', true); return; } const b = $('exBtn'), had = new Set(S.conds), tidy = () => { S.conds = S.conds.filter(c => had.has(c) || S.movies.some(m => m.group === c)); }; b.disabled = true; let n = 0; // adding a file names a condition after it; those names are dropped once the movies carry their own
   try { for (const [file, name, group] of EXAMPLE.movies) { setStatus('Fetching example movie ' + (n + 1) + ' of ' + EXAMPLE.movies.length + '…'); let blob = null; for (const u of [EXAMPLE.dir + file, EXAMPLE.site + file]) { try { const r = await fetch(u); if (r.ok) { blob = await r.blob(); break; } } catch (e) {} }
       if (!blob) throw new Error('The example movies could not be fetched. They need a connection to scratchtracker.org when the page is opened from a file.');
       const before = S.movies.length; await addFiles([new File([blob], file, { type: 'image/tiff' })]); const m = S.movies[before]; if (m) { m.name = name; m.group = group; m.exp = EXAMPLE.exp; if (!S.conds.includes(group)) S.conds.push(group); n++; } }
-    renderList(); renderCompare(); setStatus('Example added: four untreated and four TGFb-treated scratches from one plate, at half the recorded size, with pixel size and interval read from the files. Press Track to analyze them.'); }
-  catch (e) { renderList(); setStatus(e.message, true); } b.disabled = false; });
+    tidy(); renderList(); renderCompare(); setStatus('Example added: four untreated and four TGFb-treated scratches from one plate, at half the recorded size, with pixel size and interval read from the files. Press Track to analyze them.'); }
+  catch (e) { tidy(); renderList(); setStatus(e.message, true); } b.disabled = false; });
 $('file').addEventListener('change', ev => { const f = Array.from(ev.target.files); ev.target.value = ''; addFiles(f); });
 
 $('run').addEventListener('click', async () => {
@@ -2985,10 +2987,32 @@ function speedMap(c, R, M, t, ox, oy, topPx, hole) { const { X, Y, drift } = R, 
   if (!heatCv) heatCv = document.createElement('canvas'); if (heatCv.width !== gw || heatCv.height !== gh) { heatCv.width = gw; heatCv.height = gh; } const hc = heatCv.getContext('2d'), im = hc.createImageData(gw, gh), lut = spdCols();
   for (let i = 0; i < gw * gh; i++) { if (cnt[i] < 0.08) continue; const rgb = lut[Math.max(0, Math.min(SPD_N - 1, Math.floor(sum[i] / cnt[i] / topPx * SPD_N)))].rgb; im.data[4 * i] = rgb[0]; im.data[4 * i + 1] = rgb[1]; im.data[4 * i + 2] = rgb[2]; im.data[4 * i + 3] = Math.round(255 * Math.min(1, cnt[i] / 0.4)); }
   hc.putImageData(im, 0, 0); c.save(); if (hole) { const p = new Path2D(); p.rect(0, 0, S.W, S.H); p.addPath(hole.path, new DOMMatrix([1, 0, 0, 1, hole.dx, hole.dy])); c.clip(p, 'evenodd'); } c.globalAlpha = 0.6; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(heatCv, 0, 0, gw * g, gh * g); c.restore(); }
+// Display contrast. The recorded gray values are stretched between the 0.5th and 99.8th percentile of the movie's first and last image, and a gamma lifts the
+// median to a fixed level, so that a dim movie shows its cells. One table serves every frame of a movie, so the brightness does not flicker. Display only.
+// Illumination for display: each image is divided by a heavily smoothed copy of itself (means of 16-pixel blocks, box filter of a tenth of the shorter side
+// applied three times, which approximates a Gaussian low-pass), and scaled back to the mean brightness. Broad gradients go; cells and edges stay.
+const FLAT = { s: 16, frac: 0.1, passes: 3, floor: 0.25 };
+function evenLight(f, W, H) { if (!f || !$('oFlat').checked) return f; const s = FLAT.s, w = Math.ceil(W / s), h = Math.ceil(H / s); let a = new Float32Array(w * h), cn = new Float32Array(w * h), tot = 0;
+  for (let y = 0; y < H; y++) { const r = (y / s | 0) * w, o = y * W; for (let x = 0; x < W; x++) { const v = f[o + x]; a[r + (x / s | 0)] += v; cn[r + (x / s | 0)]++; tot += v; } } for (let i = 0; i < a.length; i++) a[i] /= cn[i] || 1;
+  const rad = Math.max(2, Math.round(Math.min(w, h) * FLAT.frac)), pass = (src, n, m, horiz) => { const out = new Float32Array(src.length); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { let sum = 0, c = 0; for (let k = Math.max(0, i - rad); k <= Math.min(n - 1, i + rad); k++) { sum += horiz ? src[j * n + k] : src[k * m + j]; c++; } if (horiz) out[j * n + i] = sum / c; else out[i * m + j] = sum / c; } return out; };
+  for (let p = 0; p < FLAT.passes; p++) { a = pass(a, w, h, true); a = pass(a, h, w, false); }
+  const mean = tot / (W * H), lo = Math.max(1, mean * FLAT.floor), out = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) { const fy = Math.min(h - 1, Math.max(0, (y + 0.5) / s - 0.5)), y0 = fy | 0, y1 = Math.min(h - 1, y0 + 1), ty = fy - y0;
+    for (let x = 0; x < W; x++) { const fx = Math.min(w - 1, Math.max(0, (x + 0.5) / s - 0.5)), x0 = fx | 0, x1 = Math.min(w - 1, x0 + 1), tx = fx - x0, bg = (a[y0 * w + x0] * (1 - tx) + a[y0 * w + x1] * tx) * (1 - ty) + (a[y1 * w + x0] * (1 - tx) + a[y1 * w + x1] * tx) * ty, v = f[y * W + x] * mean / Math.max(lo, bg); out[y * W + x] = v > 255 ? 255 : v; } }
+  return out; }
+// Display contrast. The gray values are stretched between the 0.5th and 99.8th percentile of the movie's first and last image, and a gamma lifts the
+// median to a fixed level, so that a dim movie shows its cells. One table serves every frame of a movie, so the brightness does not flicker. Display only.
+function contrastLut(m, sample, W, H) { const mode = $('oImg').value, raw = (sample || []).filter(Boolean), key = mode + ':' + $('oFlat').checked + ':' + raw.length + ':' + (raw[0] ? raw[0].length : 0); if (m && m._lut && m._lut.key === key) return m._lut.px;
+  const px = new Uint32Array(256), fs = W ? raw.map(f => evenLight(f, W, H)) : raw; let lo = 0, hi = 255, g = 1;
+  if (mode !== 'raw' && fs.length) { const h = new Float64Array(256); let n = 0; for (const f of fs) for (let i = 0; i < f.length; i += 3) { h[f[i]]++; n++; }
+    const at = q => { let a = 0; for (let v = 0; v < 256; v++) { a += h[v]; if (a >= q * n) return v; } return 255; }; lo = at(0.005); hi = at(0.998); if (hi - lo < 8) { lo = 0; hi = 255; }
+    const med = Math.min(0.999, Math.max(0.001, (at(0.5) - lo) / (hi - lo))), target = mode === 'strong' ? 0.5 : 0.32; g = med < target ? Math.max(mode === 'strong' ? 0.35 : 0.5, Math.log(target) / Math.log(med)) : 1; }
+  for (let v = 0; v < 256; v++) { const x = Math.min(1, Math.max(0, (v - lo) / (hi - lo))); px[v] = (0xff000000 | (Math.round(255 * Math.pow(x, g)) * 0x010101)) >>> 0; }
+  if (m) m._lut = { key, px, lo, hi, g }; return px; }
 function draw() {
   const f = S.frames[S.t]; if (!S.W || (!f && !S.res)) return;
   if (!imgData || imgData.width !== S.W || imgData.height !== S.H) { imgData = ctx.createImageData(S.W, S.H); new Uint32Array(imgData.data.buffer).fill(0xff000000); }
-  const px = new Uint32Array(imgData.data.buffer); if (f) for (let i = 0; i < f.length; i++) px[i] = 0xff000000 | (f[i] * 0x010101); else px.fill(0xff141414);
+  const px = new Uint32Array(imgData.data.buffer); if (f) { const lut = contrastLut(cur(), [S.frames[0], S.frames[(S.n || S.frames.length) - 1]], S.W, S.H), e = evenLight(f, S.W, S.H); for (let i = 0; i < e.length; i++) px[i] = lut[e[i]]; } else px.fill(0xff141414);
   const R = S.res, t = S.t, stab = R && $('oStab').checked, Dx = R ? R.drift[2 * t] : 0, Dy = R ? R.drift[2 * t + 1] : 0;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, S.W, S.H);
   ctx.putImageData(imgData, stab ? -Math.round(Dx) : 0, stab ? -Math.round(Dy) : 0);
@@ -3034,7 +3058,7 @@ function tick(ts) { if (!S.playing) return; if (ts - lastTick > 110) { lastTick 
 function stop() { S.playing = false; cancelAnimationFrame(raf); $('play').textContent = 'Play'; }
 $('play').addEventListener('click', () => { if (S.playing) return stop(); if (S.n < 2) return; S.playing = true; $('play').textContent = 'Pause'; raf = requestAnimationFrame(tick); });
 $('scrub').addEventListener('input', e => { stop(); S.t = +e.target.value; draw(); });
-['oTracks', 'oColor', 'oTail', 'oGap', 'oRef', 'oStab', 'oNuc', 'oHeat', 'oScale', 'oMax'].forEach(id => $(id).addEventListener('change', draw));
+['oTracks', 'oColor', 'oTail', 'oGap', 'oRef', 'oStab', 'oNuc', 'oHeat', 'oScale', 'oMax', 'oImg', 'oFlat'].forEach(id => $(id).addEventListener('change', draw));
 window.addEventListener('resize', draw);
 
 /* ---------- results ---------- */
@@ -3484,7 +3508,7 @@ function csvAllTracks() {
   for (const m of doneMovies()) { const lines = Metrics.csvSummary(m.M, cmpUnits(m)).trimEnd().split('\n'); if (!out) out = 'movie,condition,experiment,' + lines[0] + '\n'; const pre = q(m.name) + ',' + q(m.group) + ',' + q(m.exp || '') + ','; for (let i = 1; i < lines.length; i++) out += pre + lines[i] + '\n'; }
   return out;
 }
-const TOOL_VERSION = '0.33.0';
+const TOOL_VERSION = '0.33.1';
 function analysisRecord() {
   return JSON.stringify({ tool: 'scratchtracker', version: TOOL_VERSION, created: new Date().toISOString(), min_track_frames: +$('minLen').value | 0,
     movies: doneMovies().map(m => { const U = units(m), vals = {}; for (const k of Object.keys(CMP)) { const v = Metrics.movieValue(m.M, k, U); vals[k] = { value: isFinite(v) ? +v.toPrecision(6) : null, unit: CMP[k].unit(U) }; }
@@ -3608,6 +3632,7 @@ function methodsText() {
   const ms = doneMovies(), m = ms[0], P = m.res.params, U = cmpUnits(m), modes = new Set(ms.map(x => x.res.signalOnly ? 'signal' : x.M.isStatic ? 'static' : 'live')), L = [];
   L.push('Image analysis. Movies were analyzed with ScratchTracker version ' + TOOL_VERSION + ' (Yaron Lab, Arizona State University; scratchtracker.org), which runs in the web browser on the local computer.' + (U.um ? ' Pixel size was ' + U.um + ' µm.' : ' No pixel size was set, so lengths are in pixels.') + (U.dt ? ' The interval between images was ' + U.dt + ' min.' : ' No frame interval was set, so times are in frames.'));
   if (P.flatField !== false && !modes.has('signal')) L.push('Uneven illumination was corrected in each frame by subtracting the local mean and scaling the remainder by the square root of the ratio of a fixed level to that mean.');
+  { const d = []; if ($('oFlat').checked) d.push('each image was divided by a low-pass copy of itself (means of ' + FLAT.s + '-pixel blocks, smoothed ' + FLAT.passes + ' times with a box filter spanning ' + (FLAT.frac * 200).toFixed(0) + '% of the shorter side of the field) and scaled to its mean brightness'); if ($('oImg').value !== 'raw') d.push('gray values were stretched between the 0.5th and 99.8th percentile of the first and last image of each movie, with a gamma that brings the median to ' + ($('oImg').value === 'strong' ? '50' : '32') + '% of the range (never below ' + ($('oImg').value === 'strong' ? '0.35' : '0.5') + ')'); if (d.length) L.push('For display and for exported pictures and movies, ' + d.join(', and ') + '. These display steps did not enter the tracking or any measure.'); }
   if (modes.has('live')) { L.push('Cell-sheet motion was tracked label-free. Features were selected by the minimum-eigenvalue criterion at a spacing of at least ' + P.spacing + ' pixels and followed by pyramidal Lucas-Kanade optical flow in a ' + P.win + '-pixel window; a step was kept when forward and backward tracking agreed to within ' + P.fbTol + ' pixels, and steps above ' + P.maxDisp + ' pixels per frame were rejected.');
     L.push(P.findGap === false ? 'The cell-free zone was not outlined.' : 'The cell-free zone was outlined from local image texture, with the smooth and textured classes separated by Otsu\'s method on a logarithmic scale' + (P.gapShrink !== false ? '; the zone was required to be present in the first frames and to stay within its earlier extent.' : '.'));
     { const lv = ms.filter(x => !x.M.isStatic && !x.res.signalOnly), cnt = v => lv.map(x => Array.from(x.res.driftSrc).slice(1).filter(q => q === v).length + ' of ' + (x.res.T - 1) + ' steps in ' + x.name).join(', ');
@@ -3701,7 +3726,7 @@ async function grabFrames(list, note) { const prev = S.cur, out = [];
     if (need.length) { if (i !== S.cur || !S.n) { if (note) note('Reading ' + m.name); await loadMovie(i); } for (const t of need) if (S.frames[t]) m._snap.set(t, S.frames[t].slice()); }
     out.push(idx.map(t => m._snap.get(t))); }
   if (S.cur !== prev && prev >= 0) await loadMovie(prev); setProg(null); return out; }
-function grayCanvas(f, W, H) { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), id = x.createImageData(W, H), px = new Uint32Array(id.data.buffer); for (let i = 0; i < f.length; i++) px[i] = 0xff000000 | (f[i] * 0x010101); x.putImageData(id, 0, 0); return c; }
+function grayCanvas(f, W, H, lut) { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), id = x.createImageData(W, H), px = new Uint32Array(id.data.buffer); if (lut) for (let i = 0; i < f.length; i++) px[i] = lut[f[i]]; else for (let i = 0; i < f.length; i++) px[i] = 0xff000000 | (f[i] * 0x010101); x.putImageData(id, 0, 0); return c; }
 const timeLabel = (U, t) => { if (!U.hasTime) return 'frame ' + (t + 1); const h = U.tOf(t), one = v => (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1)); return U.dt && U.dt < 0.25 ? one(h * 3600) + ' s' : U.dt && U.dt < 5 ? one(h * 60) + ' min' : one(h) + ' h'; }; // one unit per movie, chosen from its frame interval
 function shadowText(c, txt, x, y, px, align) { c.font = '700 ' + px + 'px Arial, sans-serif'; c.textAlign = align || 'left'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round'; c.lineWidth = px / 5; c.strokeStyle = 'rgba(0,0,0,.75)'; c.strokeText(txt, x, y); c.fillStyle = '#ffffff'; c.fillText(txt, x, y); }
 function scaleBar(c, U, x0, y0, w, h) { if (!U.um) return; const pxPerUm = w / (U.LF * (c._srcW || w)), target = 0.2 * w / pxPerUm, p = Math.pow(10, Math.floor(Math.log10(target))), len = [1, 2, 5, 10].map(k => k * p).reduce((a, b) => (Math.abs(b - target) < Math.abs(a - target) ? b : a));
@@ -3807,7 +3832,7 @@ async function buildPanels(rows, labels, note) { const plan = panelPlan(rows), f
   const outline = $('pOutline').checked, showClosed = $('pClosed').checked, bar = $('pBar').checked; let y = top;
   const pSpd = $('oColor').value === 'speed', pTop = pSpd ? spdTop(rows.map(i => S.movies[i].M), plan.Us) : 0; // one speed scale for every row, so that rows can be compared
   rows.forEach((i, r) => { const m = S.movies[i], R = m.res, M = m.M, U = plan.Us[r], k = pw / m.meta.W, h = hs[r];
-    plan.idx[r].forEach((t, q) => { const x = left + q * (pw + gap), f = fr[r][q]; if (f) c.drawImage(grayCanvas(f, m.meta.W, m.meta.H), x, y, pw, h); else { c.fillStyle = '#000'; c.fillRect(x, y, pw, h); }
+    plan.idx[r].forEach((t, q) => { const x = left + q * (pw + gap), f = fr[r][q]; if (f) c.drawImage(grayCanvas(evenLight(f, m.meta.W, m.meta.H), m.meta.W, m.meta.H, contrastLut(null, [fr[r].find(Boolean), fr[r].slice().reverse().find(Boolean)], m.meta.W, m.meta.H)), x, y, pw, h); else { c.fillStyle = '#000'; c.fillRect(x, y, pw, h); }
       if (outline && R.masks && R.hasGap && R.hasGap[t] && !(M.tClose >= 0 && t >= M.tClose)) { c.save(); c.beginPath(); c.rect(x, y, pw, h); c.clip(); c.translate(x, y); c.scale(k, k); c.strokeStyle = '#ffe14a'; c.lineWidth = Math.max(1.5, m.meta.W / 420); c.lineJoin = 'round'; c.stroke(maskPath(R, t)); c.restore(); }
       if ($('pTracks').checked && M.tracks && !R.signalOnly && !M.isStatic) { c.save(); c.beginPath(); c.rect(x, y, pw, h); c.clip(); c.translate(x, y); c.scale(k, k); drawTracksOn(c, m, t, Math.max(1, m.meta.W / 520), Math.max(1, +$('pThin').value || 1), +$('pTail').value || 0, pSpd ? pTop / (U.LF * U.TF) : 0); c.restore(); if (r === 0 && q === nC - 1) { if (pSpd) speedKey(c, x + pw - pw * 0.025, y + pw * 0.025, pw / 420, pTop, U.spdU); else headingKey(c, x + pw - pw * 0.09, y + pw * 0.09, pw * 0.055); } }
       const aB = M.area ? M.area[M.base >= 0 ? M.base : M.firstGap] : NaN; if (showClosed && M.area && isFinite(M.area[t]) && aB > 0) shadowText(c, fmt(Math.max(0, (1 - M.area[t] / aB) * 100), 0) + '% closed', x + pw * 0.035, y + h - pw * 0.04, Math.max(12, pw / 20));

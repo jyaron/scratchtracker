@@ -108,6 +108,24 @@ equally and at least 30 steps per band.
 For the 11 DA3 movies of Zaritsky et al. (2012), the first-contact frame found by the tool lies 0 to 6 frames
 before the value annotated by the authors (`benchmark/real_data/da3_trace_per_movie.csv`).
 
+## Display of images
+
+Two steps change how an image is shown and exported, and neither enters the tracking or any measure.
+
+- **Even illumination.** The image is averaged in blocks of 16 pixels, and the block image is smoothed three times
+  with a box filter that reaches a tenth of the shorter side of the block image to each side. Three passes of a
+  box filter approximate a Gaussian low-pass, so the result holds only the broad variation of brightness. The
+  image is divided by this low-pass copy, interpolated back to full size, and multiplied by the mean brightness;
+  the divisor is kept above a quarter of the mean. This is the same operation as suppressing the lowest spatial
+  frequencies in a Fourier transform, done in image space, which avoids ringing at the border of the field.
+- **Contrast.** Gray values are stretched between the 0.5th and 99.8th percentile of the first and last image of a
+  movie, and a gamma brings the median to 32% of the range (50% with the brighter setting), with the gamma kept at
+  or above 0.5 (0.35). One table serves all frames of a movie.
+
+Both can be switched off in the Movie view, and the methods paragraph that the tool writes states which were in
+use. Structures of intermediate size, such as a streak across a quarter of the field, are reduced and not removed,
+because a narrower filter would also flatten the difference between the cell sheet and the wound.
+
 ## Statistics
 
 Each replicate unit contributes one value: a movie, or an experiment as the mean of its movies. Tracks within a

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.33.1
+
+- Movie view: an Image menu shows dim movies with auto contrast (the default), brighter, or as recorded. It affects
+  the display and exported pictures only.
+- Movie view: Even illumination divides each displayed image by a low-pass copy of itself to remove broad gradients
+  of light. It can be switched off, and the methods paragraph states the display settings in use.
+- The example holds all four untreated and all four TGFb-treated wells, and its note names the cells, the imaging
+  and the person who recorded them.
+- Loading the example no longer leaves empty conditions named after the files, and the note under the link wraps
+  inside the panel.
+
 ## 0.33.0
 
 - Example movies load from a link in the Movies panel: four untreated and four TGFb-treated scratches from one
