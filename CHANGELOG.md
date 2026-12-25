@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.35.1
+
+- The agreement charts in the Comparison view are drawn at a readable width; they were confined to a narrow column.
+
 ## 0.35.0
 
 Manual outline
