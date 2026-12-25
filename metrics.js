@@ -328,6 +328,20 @@ const Metrics = (() => {
         Object.assign(res('cmso_links_table', 'links.csv', [fld('cmso_link_id', 'integer', 'link'), fld('cmso_object_id', 'integer', 'object in the link')]), { schema: { fields: [fld('cmso_link_id', 'integer', 'link'), fld('cmso_object_id', 'integer', 'object in the link')], foreignKeys: [{ fields: 'cmso_object_id', reference: { datapackage: '', resource: 'cmso_objects_table', fields: 'cmso_object_id' } }] } }), res('cmso_tracks_table', 'tracks.csv', [fld('cmso_track_id', 'integer', 'track'), fld('cmso_link_id', 'integer', 'link in the track')])] };
     return { 'objects.csv': obj.join('\n') + '\n', 'links.csv': lnk.join('\n') + '\n', 'tracks.csv': trk.join('\n') + '\n', 'dp.json': JSON.stringify(pkg, null, 2) };
   }
-  return { fitClosure, halfDepth, med, quant, units, compute, KEYS, movieValue, csvTracks, csvSummary, csvFrames, csvEdge, biotracks };
+  /* ---------- manual outlines ---------- */
+  // Polygons, as lists of [x, y] in shares of the field, filled on the mask grid by the even-odd rule at the centers of the cells. Several polygons are joined.
+  function rasterPolys(polys, mw, mh) { const out = new Uint8Array(mw * mh);
+    for (const p of polys || []) { if (!p || p.length < 3) continue; const n = p.length;
+      for (let j = 0; j < mh; j++) { const y = (j + 0.5) / mh, xs = []; for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n]; if ((a[1] <= y) !== (b[1] <= y)) xs.push(a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1])); }
+        xs.sort((u, v) => u - v); for (let k = 0; k + 1 < xs.length; k += 2) { const x0 = Math.max(0, Math.ceil(xs[k] * mw - 0.5)), x1 = Math.min(mw - 1, Math.floor(xs[k + 1] * mw - 0.5)); for (let x = x0; x <= x1; x++) out[j * mw + x] = 1; } } }
+    return out; }
+  // A result of the same shape as a static photo series, from one mask per chosen frame. It carries the area and the mean width of the cell-free zone and no tracks.
+  function staticFrom(list, mw, mh, W, H, mq) { const T = list.length, cell = mw * mh, masks = new Uint8Array(cell * T), gapFrac = new Float32Array(T), hasGap = new Uint8Array(T), width = new Float32Array(T).fill(NaN), e = new Float32Array(0);
+    for (let t = 0; t < T; t++) { const m = list[t]; let c = 0, cx = 0, cy = 0; for (let i = 0; i < cell; i++) if (m[i]) { c++; cx += i % mw; cy += (i / mw) | 0; } if (!c) continue; masks.set(m, t * cell); gapFrac[t] = c / cell; hasGap[t] = 1; cx /= c; cy /= c;
+      let sxx = 0, syy = 0; for (let i = 0; i < cell; i++) if (m[i]) { const x = i % mw - cx, y = ((i / mw) | 0) - cy; sxx += x * x; syy += y * y; } const vertical = syy >= sxx, lines = new Uint8Array(vertical ? mh : mw); for (let i = 0; i < cell; i++) if (m[i]) lines[vertical ? (i / mw) | 0 : i % mw] = 1; let nl = 0; for (const v of lines) nl += v; width[t] = c * mq / nl; }
+    return { X: e, Y: e, FL: new Uint8Array(0), SIG: null, sigBg: new Float32Array(T), hasSig: false, sigType: 'intensity', t0: new Int32Array(0), len: new Int32Array(0), kind: new Uint8Array(0), drift: new Float32Array(2 * T), driftSrc: new Uint8Array(T), nRef: new Int32Array(T), nAct: new Int32Array(T), nNuc: new Int32Array(T), fmean: new Float32Array(T), hasNuc: false, isStatic: true, width, masks, mw, mh, mq, gapFrac, hasGap, W, H, T, params: { static: true }, why: {} }; }
+  // Dice coefficient of two masks: twice the shared area over the sum of the two areas. Two empty masks agree fully.
+  function dice(a, b) { let na = 0, nb = 0, ab = 0; for (let i = 0; i < a.length; i++) { if (a[i]) na++; if (b[i]) { nb++; if (a[i]) ab++; } } return na + nb ? 2 * ab / (na + nb) : 1; }
+  return { fitClosure, halfDepth, med, quant, units, compute, KEYS, movieValue, csvTracks, csvSummary, csvFrames, csvEdge, biotracks, rasterPolys, staticFrom, dice };
 })();
 if (typeof module !== 'undefined') module.exports = Metrics;

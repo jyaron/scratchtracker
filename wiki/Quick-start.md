@@ -1,5 +1,8 @@
 # Quick start
 
+The **Tutorial** button at the top right of the page walks through these steps on the example movies, with the
+reason for each step and how to read its result.
+
 1. **Open** [scratchtracker.org](https://scratchtracker.org), or download `scratchtracker.html` from the repository
    and double-click it.
 2. **Load** your movies by dropping them on the Movies panel. With no movie at hand, choose **Load the example

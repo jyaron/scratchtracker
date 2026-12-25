@@ -8,7 +8,8 @@ The items below are under consideration and are re-evaluated as the needs of use
 
 ## Wound edge
 - Finger count and leader-cell positions
-- Freehand correction of the outline (boxes and texture wands are in the tool)
+- A second annotator for manual outlines, to set the tool's agreement against the agreement between two people
+- Editing the points of a traced shape (a shape is redrawn at present)
 - Outline corrections from the command line (the page applies them; the command-line program does not yet)
 
 ## Reporters and labels

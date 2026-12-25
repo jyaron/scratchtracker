@@ -86,7 +86,7 @@ region reads 100. A frame is used when at least half of the region is still in t
 plate imagers report as wound confluence (Schmidt et al. 2024). In a sheet that advances without shedding cells it
 agrees with the percent closed.
 
-## Outline by hand
+## Outline corrections
 
 Boxes drawn on the movie correct the outline. An excluded region is never part of the cell-free zone, in any frame,
 and no new track starts in it. A limit is one box outside which no zone is accepted. Both are fixed in the image
@@ -107,13 +107,36 @@ for wand − and 0.9 for wand +.
   It stops for good at the first frame in which the level around the point reaches the threshold of the zone,
   which is read as cells having arrived there.
 
-A movie with any correction by hand is tracked twice, once with the automatic outline alone and once with the
+A movie with any correction is tracked twice, once with the automatic outline alone and once with the
 corrections, and both results are kept. The Outline switch in the Comparison view selects which one the charts,
-statistics and exports use. The two are compared, measure by measure, as the difference (by hand minus automatic)
+statistics and exports use. The two are compared, measure by measure, as the difference (corrected minus automatic)
 against the mean of the two (Bland and Altman 1986): the bias is the mean difference, its 95% interval comes from
 the t distribution, and the limits of agreement are the bias ± 1.96 standard deviations of the differences. The
 limits are given for three or more corrected movies. The comparison describes how far a correction moves a
 measure; neither outline is a reference standard.
+
+## Manual outline
+
+A manual outline is a reference drawn by a person and is kept apart from the corrections above, in which the
+detector still draws the outline. The user traces the cell-free area on chosen frames as one or more closed
+polygons, stored as points in shares of the field. No texture measure is used, and no outline is carried over or
+interpolated between frames: a frame without an outline does not enter the manual analysis. A frame can be marked
+as closed, which records a cell-free area of zero. The tracks and the automatic outline are hidden during tracing
+by default.
+
+The polygons of a frame are filled on the grid of the automatic mask (cells of 4 pixels) by the even-odd rule at
+the cell centers. On each traced frame the manual and the automatic mask are compared by the Dice coefficient,
+twice the shared area divided by the sum of the two areas (Dice 1945), and by the cell-free area as a share of the
+field. The differences in area are set against the means of the two with the bias and the limits of agreement
+(Bland and Altman 1986), with one point per traced frame; frames of one movie are not independent, so these limits
+describe the traced frames and are not an interval for a new movie.
+
+For the closure measures, both outlines are reduced to the traced frames and analyzed in the same way as a series of
+photos: closure rate, front speed per edge from the mean width, percent closed at the last traced
+frame, mean closure, and time to half closure. Both therefore rest on the same time points, and the automatic
+values can differ from those of the full movie. Across movies the two are compared by the bias, its 95% interval
+and the limits of agreement, which need three movies. Measures that depend on tracks are not part of the manual
+analysis.
 
 ## Stage drift
 
@@ -323,6 +346,7 @@ not single cells.
 - Bobadilla AVP, Arévalo J, Sarró E, Byrne HM, Maini PK, Carraro T, Balocco S, Meseguer A, Alarcón T. In vitro cell migration quantification method for scratch assays. J R Soc Interface. 2019;16(151):20180709. doi:10.1098/rsif.2018.0709
 - Bouguet JY. Pyramidal implementation of the Lucas Kanade feature tracker: description of the algorithm. Intel Corporation, Microprocessor Research Labs; 2001.
 - Cliff N. Dominance statistics: ordinal analyses to answer ordinal questions. Psychol Bull. 1993;114(3):494-509. doi:10.1037/0033-2909.114.3.494
+- Dice LR. Measures of the amount of ecologic association between species. Ecology. 1945;26(3):297-302. doi:10.2307/1932409
 - Dunn OJ. Multiple comparisons using rank sums. Technometrics. 1964;6(3):241-252. doi:10.1080/00401706.1964.10490181
 - Gonzalez-Beltran AN, Masuzzo P, Ampe C, Bakker GJ, Besson S, Eibl RH, et al. Community standards for open cell migration data. GigaScience. 2020;9(5):giaa041. doi:10.1093/gigascience/giaa041
 - Hedges LV. Distribution theory for Glass's estimator of effect size and related estimators. J Educ Stat. 1981;6(2):107-128. doi:10.3102/10769986006002107

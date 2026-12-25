@@ -269,3 +269,18 @@ test('agreement of two analyses: bias, its interval and the limits of agreement'
   close(s.ciHi - s.bias, 2.776445 * Math.sqrt(1.175 / 5), 1e-5); assert.strictEqual(s.maxAbs, 2);
   const two = Stats.blandAltman([1, 2], [1, 3]); assert.ok(isNaN(two.lo) && isFinite(two.ciLo)); assert.strictEqual(Stats.blandAltman([NaN], [1]), null);
 });
+
+test('manual outline: polygons filled on the mask grid, closure from the traced frames, and overlap', () => {
+  const mw = 40, mh = 30, rect = (x0, x1) => [[[x0, 0], [x1, 0], [x1, 1], [x0, 1]]], a = Metrics.rasterPolys(rect(0.25, 0.75), mw, mh);
+  assert.strictEqual(a.reduce((s, v) => s + v, 0), 20 * mh); assert.strictEqual(a[10], 1); assert.strictEqual(a[9], 0); assert.strictEqual(a[29], 1); assert.strictEqual(a[30], 0);
+  // a triangle covers half of its bounding box, two shapes are joined, and a shape of two points is ignored
+  const tri = Metrics.rasterPolys([[[0, 0], [1, 0], [0, 1]]], 100, 100).reduce((s, v) => s + v, 0); assert.ok(Math.abs(tri - 5000) <= 100, 'triangle cells ' + tri);
+  assert.strictEqual(Metrics.rasterPolys([rect(0, 0.25)[0], rect(0.5, 0.75)[0], [[0, 0], [1, 1]]], mw, mh).reduce((s, v) => s + v, 0), 20 * mh);
+  // overlap: identical masks 1, a strip against one of half its width inside it 2/3, two empty masks 1, disjoint masks 0
+  const b = Metrics.rasterPolys(rect(0.25, 0.5), mw, mh), none = new Uint8Array(mw * mh); close(Metrics.dice(a, a), 1, 1e-12); close(Metrics.dice(a, b), 2 / 3, 1e-12); assert.strictEqual(Metrics.dice(none, none), 1); assert.strictEqual(Metrics.dice(b, Metrics.rasterPolys(rect(0.6, 0.9), mw, mh)), 0);
+  // a strip traced at 0, 5 and 10 h that narrows from half the field to a tenth: area, width and a closure rate of 8% of the first area per hour
+  const ws = [0.5, 0.3, 0.1], R = Metrics.staticFrom(ws.map(w => Metrics.rasterPolys(rect(0.5 - w / 2, 0.5 + w / 2), mw, mh)), mw, mh, 160, 120, 4);
+  assert.ok(R.isStatic && R.T === 3); close(R.gapFrac[0], 0.5, 1e-6); close(R.gapFrac[2], 0.1, 1e-6); close(R.width[0], 80, 1e-6); close(R.width[2], 16, 1e-6);
+  const times = [0, 5, 10], M = Metrics.compute(R, { W: 160, H: 120, scale: 1 }, { minLen: 6, times }), U = Metrics.units(0, 0, 1, times);
+  close(Metrics.movieValue(M, 'closure', U), 8, 1e-6); close(Metrics.movieValue(M, 'closed', U), 80, 1e-6); close(Metrics.movieValue(M, 'front', U), 3.2, 1e-6);
+});

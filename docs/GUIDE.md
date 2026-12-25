@@ -14,6 +14,9 @@ Firefox and Safari work with the limits listed under [Troubleshooting](#12-troub
 The bar at the top has five views: **Movie**, **Comparison**, **Export**, **Figure** and **About and references**. The panel
 on the left holds the movies, the conditions, the calibration and the analysis settings.
 
+The **Tutorial** button at the top right walks through one analysis with the example movies. Each step marks the
+part of the page it concerns and says what to do there, why the step exists and how to read what it shows.
+
 ## 2. Load movies
 
 Drop files on the Movies panel, or click it to choose files.
@@ -72,20 +75,37 @@ Select a movie in the list to see it.
 
 - **Overlay.** The image with tracks, colored by heading by default, and the outline of the cell-free zone. Play the
   movie or drag the slider.
-- **Outline by hand.** If the outline takes in something that is not wound (a bubble, a scratch in the dish, the rim
-  of the well), open the options of the movie in the list, choose **exclude a region** and drag a box over it on
-  the movie. **Limit the zone to a region** keeps the zone inside one box. Press Track to apply the change; the
-  boxes are written into the analysis record and named in the methods paragraph. **Clear** removes them.
-  **Wand −** removes what a click selects: click the bubble or smear and the connected area of like texture is
-  taken out of the zone for the whole movie. **Wand +** adds bare substrate that the outline missed: click it,
-  and the smooth area around the click joins the zone in each frame until cells reach that point. The selection
-  appears on the movie at once. If it takes in too much or too little, press **undo last**, change **wand reach**
-  and click again.
+- **Outline corrections.** The bar under the movie holds the tools for correcting the automatic outline. The work
+  has three steps: pick a tool, click or drag on the movie, and press **Apply to this movie**.
+  - **Wand −** removes what a click selects. Click a bubble or a smear, and the connected area of like texture is
+    taken out of the zone in every frame. It is shown in red.
+  - **Wand +** adds bare substrate that the outline missed. Click it, and the smooth area around the click joins
+    the zone in each frame until cells reach that point. It is shown in green. Before Apply, the green area is a
+    preview for the frame in view and is found again when you move to another frame.
+  - **Exclude a box** keeps a dragged region out of the zone, and **Limit to a box** confines the zone to one.
+  - **Reach** sets how much a wand click takes in. If a selection is too large or too small, press undo, change
+    the reach and click again.
+  - **Apply to this movie** tracks the movie in view over all frames with the corrections. The other movies are
+    not tracked again. Track all movies applies pending corrections as well.
+  The corrections are written into the analysis record and named in the methods paragraph.
 - **Two outlines.** A movie with any correction is analyzed twice when it is tracked, with the automatic outline
   and with the corrected one. In the Comparison view, **Outline** chooses which of the two the charts, tables and
-  exports use, and the section **Outline by hand against the automatic outline** shows how far the corrections
+  exports use, and the section **Corrected outline against the automatic outline** shows how far the corrections
   moved each measure: a chart of the difference against the mean for the selected measure, and a table of the
   bias, the limits of agreement and the largest difference for every measure.
+- **Manual outline.** To check the automatic outline against your own judgment, switch the bar under the movie to
+  **Manual outline**. This is separate from the corrections: nothing is detected, and you draw the wound yourself.
+  1. Choose under **Frames** how many frames to trace. Six evenly spaced frames per movie is a reasonable start.
+  2. On each planned frame, drag around the cell-free area and release to close the shape, or click point by
+     point and double-click. Where the wound runs out of the image, follow the image border. Trace every separate
+     area. The arrows go to the next planned frame.
+  3. Once the wound has closed, use **Mark this frame as closed** so that the frame counts with an area of zero.
+  The tracks and the automatic outline are hidden while you trace, so that the outline comes from the image alone;
+  untick **Hide the automatic result** to see them. Frames without an outline are not used, and nothing is filled
+  in between frames. The Comparison view then shows, under **Manual outline against the automatic outline**, the
+  overlap of the two outlines on each traced frame (Dice coefficient, 1 for identical outlines), the difference in
+  cell-free area, and the agreement of closure measures computed from the traced frames. The Export view has a
+  table with one row per traced frame.
 - **Summary.** Beside closure and motion, the summary lists the wound edge (local front speed, roughness, starting
   width), the coverage of the first wound region, the mean closure over the movie, the spread of directed motion
   and the expansion rate of the sheet. Hover over a name for its definition.

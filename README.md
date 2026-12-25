@@ -16,9 +16,11 @@ Developed by the Yaron Lab at Arizona State University.
 - Reads each wound edge line by line: local front speeds in windows along the edge, edge roughness, and the width
   of the wound with its variation. Reports coverage of the first wound region, which counts single cells that enter
   the wound, and the mean closure over the movie.
-- Lets the outline be corrected by hand, with wand clicks that remove or add an area of like texture and boxes that
-  exclude a region or limit the zone, keeps the automatic and the corrected analysis side by side, and reports
-  their agreement.
+- Lets the automatic outline be corrected with wand clicks that remove or add an area of like texture and boxes
+  that exclude a region or limit the zone, keeps the automatic and the corrected analysis side by side, and
+  reports their agreement.
+- Takes a manual outline traced frame by frame as an independent reference, and reports its overlap and agreement
+  with the automatic outline on the traced frames.
 - Corrects stage drift using debris fixed to the substrate inside the cell-free zone.
 - Reports per-track speed, directionality, heading and velocity toward the wound; per-frame speed and order
   parameter; velocity correlation length; the mean squared displacement exponent; a mean velocity field; and maps

@@ -682,7 +682,7 @@ if (IS_WORKER) {
         const res = m.params.signalOnly ? runSignal(frames, W, H, m.params, prog, sig.length ? sig : null) : m.params.static ? runStatic(frames, W, H, m.params, prog) : runTracking(frames, W, H, m.params, prog, m.params.useNuc && nuc.length ? nuc : null, m.params.useSig && sig.length ? sig : null);
         self.postMessage({ type: 'result', res }, [res.masks.buffer]);
       }
-      else if (m.type === 'wand') { const f = frames[Math.max(0, Math.min(frames.length - 1, m.t | 0))]; if (!f) throw new Error('the images of this movie are not loaded'); const tx = texEnergy(buildPyr(m.flatField === false ? f : flatField(f, W, H), W, H, 2)), mk = wandFill(tx.ef, tx.mw, tx.mh, m.x, m.y, m.tol, m.sign); self.postMessage({ type: 'result', res: { mask: mk, mw: tx.mw, mh: tx.mh } }); }
+      else if (m.type === 'wand') { const f = frames[Math.max(0, Math.min(frames.length - 1, m.t | 0))]; if (!f) throw new Error('the images of this movie are not loaded'); const tx = texEnergy(buildPyr(m.flatField === false ? f : flatField(f, W, H), W, H, 2)), mk = wandFill(tx.ef, tx.mw, tx.mh, m.x, m.y, m.tol, m.sign); let stopped = false; if (m.sign > 0) { const g = gapMask(buildPyr(m.flatField === false ? f : flatField(f, W, H), W, H, 2), m.gapSens || 1, null); stopped = !!(g && g.cutAbs > 0 && mk.ref >= Math.log(Math.max(g.cutAbs, mk.fl))); } self.postMessage({ type: 'result', res: { mask: mk, mw: tx.mw, mh: tx.mh, stop: stopped } }); }
     } catch (e) { self.postMessage({ type: 'error', message: String(e && e.message || e) }); }
   };
 } else if (typeof module !== 'undefined') {

@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.35.0
+
+Manual outline
+- A manual outline is traced by the user on chosen frames of a movie: drag around the cell-free area and release,
+  or click point by point and double-click. Nothing is detected, and nothing is filled in between frames. Frames
+  without an outline are left out of the manual analysis.
+- The frames to trace follow a plan (6 or 10 frames evenly spaced, or every 10th, 5th, 2nd or every frame), and
+  arrows step through them. Any other frame can be traced as well. A frame can be marked as closed.
+- The tracks and the automatic outline are hidden while tracing unless the user chooses to show them.
+- A click just outside the image places a point on the image border, for wounds that run out of the field.
+- Comparison view, "Manual outline against the automatic outline": per movie, the overlap of the two outlines on
+  the traced frames (Dice coefficient, median and lowest) and the difference in cell-free area; a chart of the
+  difference against the mean with one dot per traced frame; and, across movies, the bias and limits of agreement
+  for closure rate, front speed, percent closed, mean closure and time to half closure, computed for both outlines
+  from the traced frames alone.
+- Export: a table with one row per traced frame (area by hand, automatic area, overlap). The analysis record and
+  the session file hold the polygons, and the methods paragraph describes the comparison.
+
+Outline corrections
+- The wand and box tools are now named outline corrections in the page, the record and the methods paragraph, to
+  keep them apart from a manual outline: a corrected outline is still drawn by the detector. The comparison of the
+  corrected with the automatic analysis is titled "Corrected outline against the automatic outline".
+- The bar under the movie switches between Outline corrections and Manual outline.
+
+Page
+- Tutorial: 17 steps, with separate steps for correcting the automatic outline and for tracing a manual one.
+
+## 0.34.1
+
+Outline by hand
+- The outline tools are icon buttons in a bar under the movie, with the three steps (pick a tool, click or drag on
+  the movie, apply) and a line that says what the current step does.
+- Before the corrections are applied, the area of wand + is found again for whichever frame is in view, so that
+  moving through the movie shows what would be added in each frame.
+- "Apply to this movie" tracks the movie in view over all frames with its corrections and leaves the other movies
+  as they were. The automatic analysis of the movie is reused when the tracking settings have not changed.
+- In 0.34.0 the selection of a wand stayed as it was on the clicked frame while the movie moved on, and the
+  corrections took effect only after Track all movies.
+
+Page
+- Tutorial: a step-by-step walk through one analysis with the example movies, from loading to the figure. Each of
+  its 16 steps marks the part of the page it concerns and says what to do there, why, and how to read the result.
+  It opens from the Tutorial button in the header.
+
 ## 0.34.0
 
 Measures
@@ -25,7 +69,7 @@ Outline by hand
   The area is grown again in every frame from the same point and is no longer added from the first frame in which
   cells have reached the point.
 - The reach of a wand (narrow to widest, or automatic) sets how alike in texture a neighboring spot must be to join
-  the selection. The selection is shown on the movie before tracking; undo removes the last correction.
+  the selection. Undo removes the last correction.
 - A movie with a correction by hand is analyzed twice, with the automatic outline and with the corrected one. The
   Comparison view has an Outline switch that sets which of the two every chart, table and export uses.
 - "Outline by hand against the automatic outline" in the Comparison view sets the difference between the two
