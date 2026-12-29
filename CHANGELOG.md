@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.36.2
+
+Outline corrections with the wand
+- A Wand − click on an area that is already outside the cell-free zone is no longer recorded as a correction. The
+  status line says that there is nothing to remove and points to Wand +. Before, the area was shaded, the movie was
+  tracked again on Apply and the result did not change.
+- Before corrections are applied, the yellow outline of the frame in view is drawn with them: the areas of Wand −
+  taken out and the areas that Wand + found in that frame added.
+- The status line reports what a click takes out of or adds to the zone, in percent of the field. A click that
+  takes out more than half of the zone, adds more than a quarter of the field or selects more than 60% of the
+  field is flagged as a large area for one click.
+
 ## 0.36.1
 
 - The line "Analysis runs in this browser. Files are not uploaded." is removed from the top bar.

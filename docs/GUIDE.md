@@ -78,10 +78,14 @@ Select a movie in the list to see it.
 - **Outline corrections.** The bar under the movie holds the tools for correcting the automatic outline. The work
   has three steps: pick a tool, click or drag on the movie, and press **Apply to this movie**.
   - **Wand −** removes what a click selects. Click a bubble or a smear, and the connected area of like texture is
-    taken out of the zone in every frame. It is shown in red.
+    taken out of the zone in every frame. It is shown in red. A click on an area that the outline already leaves out
+    removes nothing: the status line says so and no correction is added. To count such an area as cell-free, use
+    Wand + on it.
   - **Wand +** adds bare substrate that the outline missed. Click it, and the smooth area around the click joins
     the zone in each frame until cells reach that point. It is shown in green. Before Apply, the green area is a
     preview for the frame in view and is found again when you move to another frame.
+  - Before Apply, the yellow outline of the frame in view already shows the corrections, and the status line reports
+    how much of the field a click takes out of or adds to the zone. A click that changes a large area is flagged.
   - **Exclude a box** keeps a dragged region out of the zone, and **Limit to a box** confines the zone to one.
   - **Reach** sets how much a wand click takes in. If a selection is too large or too small, press undo, change
     the reach and click again.
