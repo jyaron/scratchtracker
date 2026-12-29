@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.36.0
+
+Manual outline, traced by handles
+- Each click on the image lays a handle, and the outline is the polygon through the handles. A click on the first
+  handle, a double-click or Enter closes the shape. Dragging across the image no longer draws a freehand line.
+- A handle can be dragged to adjust it, while the shape is open and after it is closed. A click on an edge of a
+  closed shape adds a handle there.
+- Undo and Redo buttons act on the last step of the frame in view: a handle laid or moved, a shape closed, the
+  frame cleared or marked as closed. Ctrl+Z and Ctrl+Shift+Z do the same.
+- The button that marks a frame as closed now shows "100%" in place of a struck-through circle, which read as
+  "not allowed". The note on such a frame reads "marked as 100% closed".
+- Outlines traced with earlier versions open unchanged. A shape with more than 80 points, as a freehand trace
+  has, is shown without handles and can be cleared and traced again.
+
 ## 0.35.1
 
 - The agreement charts in the Comparison view are drawn at a readable width; they were confined to a narrow column.

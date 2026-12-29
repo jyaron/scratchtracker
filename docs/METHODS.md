@@ -119,7 +119,8 @@ measure; neither outline is a reference standard.
 
 A manual outline is a reference drawn by a person and is kept apart from the corrections above, in which the
 detector still draws the outline. The user traces the cell-free area on chosen frames as one or more closed
-polygons, stored as points in shares of the field. No texture measure is used, and no outline is carried over or
+polygons, stored as points in shares of the field. Each point is a handle laid by one click, and a handle can be
+moved afterwards. No texture measure is used, and no outline is carried over or
 interpolated between frames: a frame without an outline does not enter the manual analysis. A frame can be marked
 as closed, which records a cell-free area of zero. The tracks and the automatic outline are hidden during tracing
 by default.

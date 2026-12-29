@@ -96,10 +96,15 @@ Select a movie in the list to see it.
 - **Manual outline.** To check the automatic outline against your own judgment, switch the bar under the movie to
   **Manual outline**. This is separate from the corrections: nothing is detected, and you draw the wound yourself.
   1. Choose under **Frames** how many frames to trace. Six evenly spaced frames per movie is a reasonable start.
-  2. On each planned frame, drag around the cell-free area and release to close the shape, or click point by
-     point and double-click. Where the wound runs out of the image, follow the image border. Trace every separate
-     area. The arrows go to the next planned frame.
-  3. Once the wound has closed, use **Mark this frame as closed** so that the frame counts with an area of zero.
+  2. On each planned frame, click along the edge of the cell-free area. Each click lays a handle, and the outline
+     runs through the handles. Click the first handle to close the shape (a double-click or Enter also closes it).
+     Where the wound runs out of the image, follow the image border. Trace every separate area. The arrows go to
+     the next planned frame.
+  3. Drag a handle to adjust it, before or after the shape is closed, and click an edge of a closed shape to add
+     a handle. **Undo** and **Redo** act on the last handle laid or moved on the frame in view (Ctrl+Z and
+     Ctrl+Shift+Z).
+  4. Once the wound has closed, use the **100%** button (Mark this frame as closed) so that the frame counts
+     with an area of zero.
   The tracks and the automatic outline are hidden while you trace, so that the outline comes from the image alone;
   untick **Hide the automatic result** to see them. Frames without an outline are not used, and nothing is filled
   in between frames. The Comparison view then shows, under **Manual outline against the automatic outline**, the
