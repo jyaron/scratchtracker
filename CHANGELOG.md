@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.36.1
+
+- The line "Analysis runs in this browser. Files are not uploaded." is removed from the top bar.
+
 ## 0.36.0
 
 Manual outline, traced by handles

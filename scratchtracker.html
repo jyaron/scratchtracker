@@ -27,7 +27,7 @@ button,input,select,textarea,table{font:inherit;color:inherit}
 .brand svg{flex:none;display:block}
 .brand h1{font-size:18px;font-weight:700;white-space:nowrap;letter-spacing:-.01em}.brand h1 b{color:var(--accent)}
 .by{font-size:12px;color:var(--muted);white-space:nowrap;border-left:1px solid var(--line);padding-left:12px;line-height:1.25}
-@media (max-width:1320px){.by,.privacy{display:none}}
+@media (max-width:1320px){.by{display:none}}
 .ver{font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px;white-space:nowrap}
 .tabs{display:flex;gap:2px;align-items:stretch;margin-left:8px}
 .tabs button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:7px;padding:0 14px;font-weight:700;font-size:13.5px;color:var(--muted);border-bottom:3px solid transparent;border-top:3px solid transparent;white-space:nowrap}
@@ -36,8 +36,6 @@ button,input,select,textarea,table{font:inherit;color:inherit}
 .tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}
 .count{font-size:11px;font-weight:700;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:0 7px;line-height:17px}.count:empty{display:none}
 .barright{margin-left:auto;display:flex;align-items:center;gap:14px;min-width:0}
-.privacy{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap}
-.privacy i{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
 .ghost{border:1px solid var(--line);background:transparent;border-radius:6px;padding:5px 10px;cursor:pointer;font-size:12.5px;color:var(--muted);white-space:nowrap}
 .ghost:hover{color:var(--ink);border-color:var(--muted)}
 
@@ -54,7 +52,7 @@ a.srclink{text-decoration:none;display:inline-block}a.srclink:hover{color:var(--
 .sec h2{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;margin-bottom:10px}
 .step{flex:none;width:20px;height:20px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:11.5px;font-weight:700;display:grid;place-items:center}
 @media (max-width:920px){
-  .appbar{height:auto;flex-wrap:wrap;gap:0 14px;padding:8px 14px 0}.brand{padding-bottom:4px}.privacy{display:none}.tabs{order:3;flex-basis:100%;margin-left:-10px;overflow-x:auto}.tabs button{padding:9px 12px}
+  .appbar{height:auto;flex-wrap:wrap;gap:0 14px;padding:8px 14px 0}.brand{padding-bottom:4px}.tabs{order:3;flex-basis:100%;margin-left:-10px;overflow-x:auto}.tabs button{padding:9px 12px}
   .shell{grid-template-columns:minmax(0,1fr)}.rail{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}.railscroll{overflow:visible}main{padding:14px}
 }
 
@@ -322,7 +320,6 @@ tr:last-child td{border-bottom:0}
     <button type="button" role="tab" id="tab-about" data-tab="about" aria-controls="pane-about" aria-selected="false" tabindex="-1">About and references</button>
   </nav>
   <div class="barright">
-    <span class="privacy"><i></i>Analysis runs in this browser. Files are not uploaded.</span>
     <button type="button" class="ghost" id="tourBtn" title="A step-by-step walk through one analysis, with the reasons for each step and how to read the results">Tutorial</button>
     <a class="ghost srclink" id="srcLink" href="https://github.com/jyaron/scratchtracker" target="_blank" rel="noopener" title="Source code, documentation and issue tracker on GitHub">Source</a>
   </div>
@@ -3984,7 +3981,7 @@ function csvAllTracks() {
   for (const m of doneMovies()) { const lines = Metrics.csvSummary(m.M, cmpUnits(m)).trimEnd().split('\n'); if (!out) out = 'movie,condition,experiment,' + lines[0] + '\n'; const pre = q(m.name) + ',' + q(m.group) + ',' + q(m.exp || '') + ','; for (let i = 1; i < lines.length; i++) out += pre + lines[i] + '\n'; }
   return out;
 }
-const TOOL_VERSION = '0.36.0';
+const TOOL_VERSION = '0.36.1';
 function analysisRecord() {
   const settings = {}; for (const id of SET_IDS) { const e = $(id); if (e) settings[id] = e.type === 'checkbox' ? e.checked : e.value; }
   return JSON.stringify({ tool: 'scratchtracker', version: TOOL_VERSION, created: new Date().toISOString(), experiment: descRecord(), settings, min_track_frames: +$('minLen').value | 0,
